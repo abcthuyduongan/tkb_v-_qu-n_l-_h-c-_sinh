@@ -1,0 +1,103 @@
+/* Cân đối nút lệnh dùng chung cho GV, GVCN, Quản trị: cùng chiều cao, chia cột đều, nhãn một dòng. */
+@media screen{
+ /* Nhóm lựa chọn dạng thanh: chia đều bề rộng. */
+ #overviewScope,#overviewPeriod,#reportWorkScope,#reportVisualTabs,#gvcnReportTabs,.personal-report-views{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%;gap:4px}
+ #overviewScope>button,#overviewPeriod>button,#reportWorkScope>button,#reportVisualTabs>button,#gvcnReportTabs>button,.personal-report-views>button{min-height:44px;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;justify-content:center;text-align:center;padding-left:6px;padding-right:6px}
+ .overview-toolbar{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+ .overview-toolbar>#overviewScope{grid-column:1/-1}
+ .overview-toolbar>#refreshOverview{min-height:44px;min-width:104px}
+ /* Danh mục xổ ra thay cho nhóm nút dài trên điện thoại. */
+ .ub-collapsed{display:block!important}
+ .ub-collapsed>button{display:none!important}
+ .ub-select{display:flex;flex-direction:column;gap:4px;width:100%;margin:0}
+ .ub-select[hidden]{display:none}
+ .ub-select>span{font-size:13px;font-weight:600;color:var(--tp-muted,#526681)}
+ .ub-select select{min-height:46px;width:100%;font-size:16px;font-weight:600;border-radius:var(--tp-radius-control,8px);border:1px solid var(--tp-border-strong,#c2d3e8);padding:0 12px;background:#fff;color:var(--tp-text,#14284b)}
+ .ub-sr{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;margin:0!important;padding:0!important}
+ /* Xếp chỗ: một danh mục công cụ + nút Chốt sơ đồ cân đối. */
+ #homeroomPage .layoutConfirmBar{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-items:stretch}
+ #homeroomPage .layoutConfirmBar>.btn{min-height:44px;width:100%}
+ #homeroomPage.ub-seat-collapsed .layoutConfirmBar{display:flex;gap:8px}
+ #homeroomPage.ub-seat-collapsed .layoutConfirmBar>.ub-tools{flex:1 1 auto;min-width:0}
+ #homeroomPage.ub-seat-collapsed .layoutConfirmBar>#confirmLayout{flex:0 0 auto;width:auto;align-self:flex-end}
+ #homeroomPage .classroom-group-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;flex:1;min-width:0}
+ #homeroomPage .seating-map-tools{display:flex;gap:6px;align-items:center}
+ #homeroomPage.ub-seat-collapsed #seatingRosterToggle,#homeroomPage.ub-seat-collapsed #seatingExpand{display:none}
+ #homeroomPage.ub-seat-collapsed .seating-config>details:not([open])>summary,#homeroomPage.ub-seat-collapsed .seating-config>[data-goto="students"]{display:none}
+ #homeroomPage.ub-seat-collapsed .seating-config>details:not([open]){margin:0;padding:0;border:0;min-height:0}
+ #homeroomPage .seating-config{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+ #homeroomPage .seating-config>details[open]{grid-column:1/-1}
+ /* Thẻ tiết hiện tại: hai nút cùng chiều cao. */
+ .current-lesson .btn{min-height:48px}
+ /* Quản trị: lệnh nhanh và đồng bộ chia đều cột. */
+ #adminQuickActions,.syncActions,#adminTools{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:stretch}
+ #adminQuickActions>.btn,.syncActions>.btn,#adminTools>.btn{width:100%;min-height:48px;margin:0}
+ .admin-group-actions{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+ .admin-group-actions>.btn{width:100%;min-height:48px;margin:0}
+ /* Xuất báo cáo: Xem/Xuất cùng hàng, bằng nhau. */
+ .report-export-options{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .report-export-options>button{min-height:44px;width:100%}
+}
+@media screen{
+ #modeLabel{white-space:nowrap;text-transform:none;letter-spacing:0;font-size:13px;line-height:1.2;padding:6px 10px;max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+ #appView .toolbar .actions{flex-wrap:nowrap;align-items:center}
+}
+/* Xếp chỗ: sơ đồ dùng hết chiều cao màn hình, nhìn từ bàn giáo viên. */
+@media screen{
+ @media(min-height:600px){#appView #homeroomPage #seatingViewport{height:clamp(320px,calc(100dvh - 330px),900px)!important}}
+ html.ub-compact #appView #homeroomPage #seatingEditor .seat .studentName{font-size:15px!important;font-weight:700;line-height:1.2}
+ #homeroomPage.ub-seat-collapsed .layoutConfirmBar{width:100%;flex:1 1 100%}
+ @media(min-width:1000px) and (min-height:600px){#appView #homeroomPage #seatingViewport{height:clamp(380px,calc(100dvh - 230px),900px)!important}}
+}
+@media screen{
+ html.tp-large #appView .page:not(#classPage),html.tp-large #appView #classPage:not(.lg-on){zoom:1.15}
+ html.tp-large #nav{font-size:115%}
+}
+@media screen and (max-width:759px){
+ /* TKB trên điện thoại: chia sẻ/in gọn thành nút nhỏ cùng hàng tiêu đề, ẩn nhãn xem thử. */
+ html.ub-compact body[data-page="timetable"] #modeLabel{display:none}
+ html.ub-compact #timetableHeaderActions .timetableHeaderButton{width:40px;height:40px;min-height:40px}
+}
+/* Gọn các trang khác theo cùng nguyên tắc: bỏ thông tin phụ và liên kết trùng menu trên điện thoại. */
+@media screen and (max-width:759px){
+ html.ub-compact #homePage .current-lesson>.class-review-link{display:none}
+ html.ub-compact .overview-data-details{display:none}
+ html.ub-compact #pageContext small{display:none}
+ html.ub-compact #appView .page-heading #subtitle{display:none}
+}
+/* Xếp chỗ (GVCN và Quản trị) theo kiểu Toàn lớp: ô gọn, hình nam/nữ nhỏ trên tên, thấy nhiều tổ cùng lúc. */
+@media screen{
+ html.ub-compact #homeroomPage #seatingEditor .seat{min-height:68px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:8px}
+ html.ub-compact #homeroomPage #seatingEditor .seat .studentIdentity{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;max-width:100%}
+ html.ub-compact #homeroomPage #seatingEditor .seat .avatar,html.ub-compact #homeroomPage #seatingEditor .seat .avatar img,html.ub-compact #homeroomPage #seatingEditor .seat .avatar svg{width:26px!important;height:26px!important;min-width:26px}
+ html.ub-compact #appView #homeroomPage #seatingEditor .seat .studentName{font-size:14px!important;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:normal;word-break:normal}
+ html.ub-compact #homeroomPage #seatingEditor .deskNum{font-size:11px;margin:0}
+ html.ub-compact #homeroomPage #seatingEditor .group h3{font-size:14px;margin:0 0 4px}
+ html.ub-compact #homeroomPage #seatingEditor .endClass{font-size:11px}
+}
+@media screen and (max-width:759px){
+ html.ub-compact #homeroomPage .seating-edit-note,html.ub-compact #homeroomPage .rotation-edit-notice{display:none}
+ html.ub-compact #homeroomPage #seatingEditor .seat{min-height:62px!important;height:auto!important}
+}
+@media screen{
+ html.ub-compact #homeroomPage #seatingEditor .seat{border:2px solid var(--tp-border-strong,#c2d3e8);background:#fff}
+ html.ub-compact #homeroomPage #seatingEditor .seat .studentName{font-size:16px!important;font-weight:700;-webkit-line-clamp:1}
+ html.ub-compact #homeroomPage #seatingEditor .deskNum{font-size:0;height:6px}
+ html.ub-compact #homeroomPage #seatingEditor .endClass{display:none}
+ html.ub-compact #homeroomPage #seatingEditor .group{padding:6px}
+ html.ub-compact #homeroomPage #seatingEditor .desk{gap:4px;padding:4px;border-radius:10px;background:#eef2f7}
+}
+@media screen and (max-width:759px){html.ub-compact #homeroomPage .seating-reference-label{display:none}}
+/* Thẻ tuần GVCN */
+.week-card{margin:0 0 12px}
+.week-card h3{margin:0 0 8px;font-size:18px}
+.wk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.wk-col{border:1px solid var(--tp-border,#d8e3ef);border-radius:12px;padding:10px;background:#fff}
+.wk-col h4{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between}
+.wk-col h4 span{min-width:28px;text-align:center;border-radius:999px;background:#f1f5f9;font-size:13px;padding:2px 6px}
+.wk-pos h4{color:var(--tp-success,#166534)}.wk-con h4{color:var(--tp-warning,#854d0e)}.wk-att h4{color:var(--tp-danger,#b42338)}.wk-none h4{color:var(--tp-muted,#526681)}
+.wk-col ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.wk-col li button{width:100%;min-height:44px;text-align:left;border:1px solid var(--tp-border,#d8e3ef);border-radius:8px;background:#fff;padding:6px 8px;font:inherit;cursor:pointer;display:flex;flex-direction:column}
+.wk-col li b{font-size:15px}.wk-col li small{font-size:13px;color:var(--tp-muted,#526681)}
+.wk-col p,.wk-note{margin:0;font-size:13px;color:var(--tp-muted,#526681)}
+.wk-note{margin-top:8px}

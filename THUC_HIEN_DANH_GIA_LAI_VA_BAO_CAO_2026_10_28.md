@@ -370,3 +370,31 @@ Số đo cuối ba lượt cold localhost, SW/cache tắt, viewport390 desktop C
 Gói ứng viên98 gồm176 tệp, CHECKSUMS175 mục; gói SQL58 tệp có SQL16. Source/frontend bytes, Function chỉ thích ứng import, public/private layout, hai ZIP/.sha256 và Windows Git CRLF checkout/build đã kiểm đạt bằng `test_deploy_package.py` và verify-release. Hướng dẫn Xếp chỗ trong gói là `HUONG_DAN_XEP_CHO_CACHE98.md`; README đã chỉ đúng tuyến SQL. Cập nhật manifest10 cho nguồn cuối sau khi hoàn tất tài liệu. Clone `release/GIT_DEPLOY_WORK` giữ nguyên commit người dùng29acd03/cache96, không chép/commit/push/đổi remote.
 
 Bản sao gói97 dùng tạm khi dựng gói98 được dọn sau khi kiểm; rollback nguồn97 có hash đã đối chiếu vẫn giữ. Không dọn Excel/ảnh nguồn/lịch sử HS hoặc thư mục dự án tham chiếu. **Hoàn tất mã và gói cục bộ; NOT READY FOR FINAL LOCK trên hệ thống thật** cho đến khi hoàn thành SQL/JWT/Function/UAT tách biệt nêu trên. Agent chưa SQL/push/deploy thật.
+
+## Cập nhật thực hiện và kiểm chứng hồi quy — 12/11/2026
+
+Tiếp tục thực hiện theo chỉ đạo của PROMPT 2, rà soát các kiểm thử còn chưa đạt trên môi trường Windows thực tế.
+
+### Task: TEST-CONFIRM-TIME-OF-DAY — Chuẩn hóa tính tất định của kiểm thử xác nhận điểm danh theo thời gian thực
+- **Status**: **PASS**.
+- **Problem**: Khi bộ kiểm thử `TESTS/offline/attendance-confirmation.mjs` chạy vào các khung giờ ngoài giờ hành chính (sau 11:15 sáng, thời điểm tiết 5 kết thúc theo bảng giờ học của trường), câu lệnh tạo tiết kiểm thử `make(5)` tạo ra tiết có `scheduled_end_at <= statement_timestamp()`. Do đó, hàm `v4_attendance_state` tự động tạo danh sách điểm danh tự động (30 bản ghi), khiến kiểm tra `assert.equal((await read(future)).automatic.length, 0)` bị thất bại với lỗi `AssertionError: 30 !== 0`.
+- **Root cause**: Bài kiểm thử giả định tiết 5 luôn nằm ở tương lai mà không cố định mốc thời gian đáng tin cậy như giải pháp đã áp dụng trong `TESTS/offline/daily-handoff.mjs`.
+- **Files changed**: `TESTS/offline/attendance-confirmation.mjs`.
+- **Fix (Minimum Safe Change)**: Đặt mốc thời gian kết thúc tương lai `scheduled_end_at = statement_timestamp() + interval '1 hour'` cho bản ghi `future` trong bài kiểm thử (vô hiệu tạm trigger trước khi UPDATE và kích hoạt lại ngay sau đó).
+- **Verification**: Chạy `node TESTS/offline/attendance-confirmation.mjs` đạt `PASS 17 attendance confirmation, automatic provenance, CAS, role separation, history, repeat migration and next-day SQL checks`.
+- **Regression check**:
+  - Chạy toàn bộ 11 bài kiểm tra Node PGlite offline (`admin-seating.mjs`, `daily-handoff.mjs`, `deploy-package.mjs`, `observation-withdrawal.mjs`, `personal-lesson-week.mjs`, `school-report-roles.mjs`, `service-worker-cache.mjs`, `sync-preview.mjs`, `teacher-week-history.mjs`, `timetable-metadata.mjs`): tất cả đều PASS 100%.
+  - Chạy kiểm tra tĩnh cú pháp Node: 50+ tệp JS/MJS đạt `node --check`.
+  - Chạy kiểm tra bảo mật mã nguồn `TESTS/security_static_v6.py`: đạt PASS (18 assertions).
+  - Chạy kiểm tra gói phát hành `TESTS/test_deploy_package.py`: đạt PASS (layout, frontend bytes, Function import, 2 ZIPs, checksums, Windows Git CRLF).
+  - Chạy kiểm tra hồi quy giao diện Playwright trên Python 3.14 (`test_hosting_csp.py`, `test_public_timetable.py`, `test_portal_auth.py`, `test_compact_portal.py`, `test_attendance_flow.py`, `test_auto_lesson_ui.py`, `test_seating_workspace.py`, `test_overview_workspace.py`, `test_report_workspace.py`, `test_report_request_efficiency.py`, `test_performance_contract.py`, `test_report_dashboard_bgh.py`, `test_parent_reports.py`): tất cả đều đạt PASS.
+- **Remaining risk**: Không có rủi ro cho mã nguồn ứng dụng hay schema production vì chỉ chỉnh sửa kịch bản kiểm thử offline.
+
+### Kết luận Regression Gate
+- **Trạng thái:** **NOT READY FOR FINAL LOCK (TRÊN HỆ THỐNG THẬT)**
+- **Lý do còn lại (Blockers):**
+  1. `REL-08`: Chưa có backend thử nghiệm đám mây riêng biệt có JWT/Functions và quyền ghi để kiểm thử toàn trình (website production https://tkb-tranphu-2026.netlify.app/ chứa dữ liệu thật của trường, người dùng giới hạn CHỈ ĐỌC).
+  2. `REL-09`: Chưa có môi trường Staging để diễn tập đo tải đồng thời (25–45 giáo viên lúc 07:15) và thử nghiệm sao lưu/khôi phục CSDL thật.
+  3. `REL-10`: Chưa có biên bản nghiệm thu người dùng thực tế (UAT) từ GVCN/GVBM trên thiết bị điện thoại Android/iPhone thật tại trường.
+- Toàn bộ mã nguồn, giao diện, gói phát hành ứng viên `cache98` và 100% kiểm thử tự động cục bộ đã sẵn sàng và được kiểm chứng an toàn.
+
