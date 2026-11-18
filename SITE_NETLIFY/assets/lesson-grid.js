@@ -8,7 +8,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v;}c
 const BRUSHES=[['absent','Vắng','V'],['late','Muộn','M'],['excused','Có phép','P'],['present','Có mặt','✓']];
 const STATUS={present:['Có mặt','✓'],absent:['Vắng','V'],late:['Muộn','M'],excused:['Có phép','P'],auto:['Có mặt (tự động)','✓']};
 const CAT={positive:'Nổi bật',concern:'Cần chú ý',health:'Sức khỏe'};
-let selectedGroup=null,pagerHtml='',brush='absent',groupPage=0,showAllBehaviors=false,showHealth=false,detail=false,last=null,busy=new Set(),message='',messageTimer,lastKey='',renderQueued=false;
+const again=new Set();let reviewOpen=false;let selectedGroup=null,pagerHtml='',brush='absent',groupPage=0,showAllBehaviors=false,showHealth=false,detail=false,last=null,busy=new Set(),message='',messageTimer,lastKey='',renderQueued=false;
 
 const enabled=()=>store.get(VIEW_KEY,'grid')!=='classic';
 const page=()=>$('classPage');
@@ -33,7 +33,7 @@ function seatTile(st,snap,names){
  const status=st.status,att=STATUS[status],obs=st.obs||[],pos=obs.filter(o=>o.category==='positive').length,con=obs.filter(o=>o.category==='concern').length;
  const flag=st.day==='notice'||st.day==='attention';
  let sub='';
- if(snap.mode==='attendance')sub=att?`<span class="lg-st">${att[1]} ${att[0]}</span>`:'<span class="lg-st lg-none">Chưa</span>';
+ if(snap.mode==='attendance')sub=att?`<span class="lg-st">${att[0]}</span>`:'<span class="lg-st lg-none">Chưa</span>';
  else sub=`<span class="lg-st">${pos?'★'+pos+' ':''}${con?'!'+con+' ':''}${!pos&&!con&&!st.health?(att&&status!=='present'&&status!=='auto'?att[0]:''):''}</span>`;
  const cls=['lg-seat','s-'+(status||'none')];if(st.pending)cls.push('is-pending');if(st.blocked)cls.push('is-blocked');if(snap.selected===st.id&&snap.mode==='observe')cls.push('is-selected');if(flag)cls.push('is-flag');if(st.health)cls.push('is-health');if(busy.has(st.id))cls.push('is-busy');
  const label=`${st.full_name}${att?', '+att[0]:', chưa điểm danh'}${flag?', '+st.dayLabel:''}${st.health?', cần theo dõi sức khỏe':''}`;
@@ -44,7 +44,7 @@ function seatTile(st,snap,names){
 function roomHtml(snap,names,width){
  pagerHtml='';const byId=new Map(snap.students.map(s=>[s.id,s]));
  if(!snap.layoutConfirmed||!snap.order.length){
-  return `<div class="lg-roster">${snap.students.map(s=>seatTile(s,snap,names)).join('')}</div>`;
+  return `<div class="lg-back">Lớp chưa có sơ đồ · hiển thị theo danh sách</div><div class="lg-roster">${snap.students.map(s=>seatTile(s,snap,names)).join('')}</div>`;
  }
  const groups=snap.order.filter(g=>Number(snap.layout[g-1]||0)>0);
  // Ô tối thiểu 76px để chữ đủ lớn; không đủ thì chia đôi lớp.
@@ -66,7 +66,7 @@ function roomHtml(snap,names,width){
  pagerHtml=pager;return `<div class="lg-back" aria-hidden="true">Cuối lớp</div><div class="lg-groups" style="--lg-cols:${shown.length}">${cols}</div>`;
 }
 
-const RATINGS=[['positive','Tích cực'],['adequate','Đạt yêu cầu'],['reminder','Cần nhắc nhở'],['support','Cần hỗ trợ']];
+const RATINGS=[['positive','Tích cực'],['adequate','Đạt'],['reminder','Nhắc nhở'],['support','Hỗ trợ']];
 function reviewState(){
  const panel=$('lessonReviewPanel'),radios=[...document.querySelectorAll('[name="quickLessonRating"]')];
  return {available:!!panel&&!panel.hidden&&radios.length>0,value:radios.find(r=>r.checked)?.value||'',disabled:!radios.length||radios.every(r=>r.disabled),state:$('lessonReviewState')?.textContent.trim()||'',msg:$('lessonReviewMessage')?.textContent.trim()||''};
@@ -75,7 +75,7 @@ function lessonReviewHtml(){
  const r=reviewState();
  if(!r.available)return `<div class="lg-sec"><div class="lg-sec-h">Đánh giá chung tiết học</div><p class="lg-note">Mở khi có tiết học trong ngày.</p></div>`;
  return `<div class="lg-sec"><div class="lg-sec-h">Đánh giá chung tiết học <span class="lg-badge ${r.state==='Đã xác nhận'?'ok':''}">${esc(r.state||'Chưa xác nhận')}</span></div>
- <div class="lg-grid2">${RATINGS.map(([k,l])=>`<button type="button" class="lg-btn r-${k}" data-lg-rate="${k}" aria-pressed="${r.value===k}" ${r.disabled?'disabled':''}>${l}</button>`).join('')}</div>
+ <div class="lg-grid2">${RATINGS.map(([k,l])=>`<button type="button" class="lg-btn r-${k}" data-lg-rate="${k}" title="${{positive:'Học tập tích cực',adequate:'Cơ bản đạt yêu cầu',reminder:'Cần nhắc nhở',support:'Cần hỗ trợ thêm'}[k]}" aria-pressed="${r.value===k}" ${r.disabled?'disabled':''}>${l}</button>`).join('')}</div>
  <button type="button" class="lg-btn lg-ghost" data-lg-review>Ghi thêm nhận định</button></div>`;
 }
 // Bài PPCT của tiết: kế hoạch đã công bố + giáo viên xác nhận "Đã dạy bài này" (module41).
@@ -148,6 +148,8 @@ function sideBody(snap,names){
   <div class="lg-grid2"><button type="button" class="lg-btn lg-ghost" data-lg-all>${showAllBehaviors?'Thu gọn':'Thêm nội dung'}</button></div>`;
  }
  const st=snap.students.find(s=>s.id===snap.selected);
+ if(!st&&window.innerWidth<760&&!reviewOpen){const r=reviewState();return `<div class="lg-mini"><button type="button" class="lg-btn lg-ghost" data-lg-open-review>Đánh giá tiết${r.state==='Đã xác nhận'?' ✓':''}</button><button type="button" class="lg-btn lg-ghost" data-lg-open-review>Bài PPCT${ppct.saved?' ✓':''}</button></div>`;}
+ if(!st&&window.innerWidth<760)return `<div class="lg-who"><div><b>Đánh giá tiết học</b><span>Chung cho cả lớp</span></div><button type="button" class="lg-x" data-lg-close-review aria-label="Đóng">✕</button></div>${lessonReviewHtml()}${ppctHtml(snap)}<div class="lg-grid2"><button type="button" class="lg-btn lg-ghost" data-lg-classic>Sơ đồ chi tiết</button><button type="button" class="lg-btn lg-ghost" data-lg-weekly>Báo cáo tuần</button></div>`;
  if(!st)return `${lessonReviewHtml()}${ppctHtml(snap)}<p class="lg-note">Cần nhận xét riêng: chạm <b>tên học sinh</b>. Nhận xét cả tổ: chạm <b>tên tổ</b>.</p>`;
  const done=new Set((st.obs||[]).map(o=>o.category+'|'+o.code));
  return `<div class="lg-who"><div><b>${esc(st.full_name)}</b><span>${esc(st.code)}${st.status&&STATUS[st.status]?' · '+STATUS[st.status][0]:''}${st.day==='notice'||st.day==='attention'?' · '+esc(st.dayLabel):''}</span></div><button type="button" class="lg-x" data-lg-deselect aria-label="Bỏ chọn học sinh">✕</button></div>
@@ -174,9 +176,12 @@ function render(){
  const snap=window.TranPhuLessonGrid.snapshot();
  if(!snap){if(grid)grid.hidden=true;p.classList.remove('lg-on');return;}
  if(!grid){grid=document.createElement('section');grid.id='lessonGrid';grid.className='lesson-grid';grid.setAttribute('aria-label','Sơ đồ toàn lớp');const anchor=p.querySelector('.seating-layout');p.insertBefore(grid,anchor);}
- grid.hidden=false;
+ grid.hidden=false;grid.dataset.mode=snap.mode;
+ {const nav=$('nav'),r=nav?.getBoundingClientRect();grid.style.setProperty('--lg-nav',(nav&&getComputedStyle(nav).position==='fixed'&&r.top>window.innerHeight/2?Math.round(r.height):0)+'px');}
  if(!snap.selected)detail=false;if(snap.mode!=='observe')selectedGroup=null;
  p.classList.toggle('lg-detail',detail&&!!snap.selected);
+ if(snap.selected||selectedGroup||snap.mode!=='observe')reviewOpen=false;
+ grid.classList.toggle('lg-has-sel',snap.mode==='observe'&&(!!snap.selected||!!selectedGroup||reviewOpen));grid.classList.toggle('lg-mini-on',snap.mode==='observe'&&!snap.selected&&!selectedGroup&&!reviewOpen);
  const key=snap.cls+'|'+snap.period+'|'+snap.date;if(key!==lastKey){lastKey=key;last=null;message='';groupPage=0;selectedGroup=null;showAllBehaviors=false;showHealth=false;}
  const names=shortNames(snap.students),counts={present:0,absent:0,late:0,excused:0,none:0};
  for(const s of snap.students){if(s.status==='auto'||!s.status)counts.none++;else counts[s.status]++;}
@@ -197,14 +202,15 @@ function render(){
  <div class="lg-side">${sideHtml(snap,names)}<p class="lg-msg" role="status" aria-live="polite"></p>
  <div class="lg-foot" data-mode="${snap.mode}"><button type="button" class="lg-btn lg-ghost" data-lg-classic>Sơ đồ chi tiết</button><button type="button" class="lg-btn lg-ghost" data-lg-weekly>Báo cáo tuần</button></div></div></div>`;
  {const i=$('lgPpctInput');if(i&&draft!=null){i.value=draft;if(draftFocus)i.focus();}}
- grid.style.height=availableHeight(grid)+'px';
+ if(window.innerWidth>=760)grid.style.height=availableHeight(grid)+'px';else grid.style.height='';
  const nr=grid.querySelector('.lg-room');
  // Ô học sinh giãn theo chiều cao còn trống để lấp kín màn hình (máy tính bảng, laptop).
  const rows=Math.max(1,...[...nr.querySelectorAll('.lg-group')].map(g=>g.querySelectorAll('.lg-desk').length)),roster=nr.querySelector('.lg-roster');
  if(!roster){const free=nr.clientHeight-16-24-22-46-rows*16;grid.style.setProperty('--lg-seat-h',Math.round(Math.max(70,Math.min(130,free/rows)))+'px');}
  else grid.style.setProperty('--lg-seat-h','72px');
- const tile=nr.querySelector('.lg-seat:not(.lg-empty)');if(tile){const h=parseFloat(grid.style.getPropertyValue('--lg-seat-h'))||60;grid.style.setProperty('--lg-face',Math.round(Math.max(22,Math.min(46,h*.34)))+'px');grid.style.setProperty('--lg-name-size',Math.round(Math.max(15,Math.min(23,h*.22,(tile.clientWidth-8)/3.6)))+'px');}
- requestAnimationFrame(()=>{nr.scrollTop=nr.scrollHeight-nr.clientHeight-(hadRoom?prevBottom:0);});
+ const tile=nr.querySelector('.lg-seat:not(.lg-empty)');if(tile){const h=parseFloat(grid.style.getPropertyValue('--lg-seat-h'))||60;grid.style.setProperty('--lg-face',Math.round(Math.max(22,Math.min(46,h*.34)))+'px');grid.style.setProperty('--lg-name-size',Math.round(Math.max(15,Math.min(21,h*.21,(tile.clientWidth-8)/3.6)))+'px');}
+ requestAnimationFrame(()=>{nr.scrollTop=nr.scrollHeight-nr.clientHeight-(hadRoom?prevBottom:0);
+  if(window.innerWidth<760&&grid.classList.contains('lg-has-sel')){const side=grid.querySelector('.lg-side'),sel=nr.querySelector('.is-selected');if(side&&sel){const gap=sel.getBoundingClientRect().bottom-side.getBoundingClientRect().top+12;if(gap>0)nr.scrollBy({top:gap,behavior:'smooth'});}}});
  paintMessage();
 }
 function queue(){if(renderQueued)return;renderQueued=true;requestAnimationFrame(render);}
@@ -220,14 +226,14 @@ async function tapStudent(id){
  const api=window.TranPhuLessonGrid,snap=api.snapshot();if(!snap)return;
  if(snap.mode==='observe'){selectedGroup=null;showAllBehaviors=false;api.select(snap.selected===id?null:id);return;}
  if(snap.locked)return say(snap.hasSession?'Tiết này chỉ được xem lại, không ghi thêm.':'Cần mở tiết học trước khi điểm danh.');
- if(busy.has(id))return;
+ if(busy.has(id)){again.add(id);return;}
  const st=snap.students.find(s=>s.id===id);if(!st)return;
  const prev=st.status&&st.status!=='auto'?st.status:'';
  const next=prev===brush?(brush==='present'?null:'present'):brush;if(!next)return;
  busy.add(id);queue();
  try{await api.attend(id,next);last=prev?{id,status:prev}:null;say(`${STATUS[next][0]}: ${st.full_name}`);}
  catch{say('Chưa lưu được. Kiểm tra kết nối rồi thử lại.');}
- finally{busy.delete(id);queue();}
+ finally{busy.delete(id);queue();if(again.delete(id))setTimeout(()=>tapStudent(id),0);}
 }
 async function undo(){
  if(!last)return;const {id,status}=last;last=null;
@@ -271,7 +277,9 @@ document.addEventListener('click',e=>{
  if(t.dataset.lgObs)return void observe(t.dataset.lgObs);
  if(t.dataset.lgGroup){const api=window.TranPhuLessonGrid,snap=api.snapshot();selectedGroup=String(selectedGroup)===t.dataset.lgGroup&&!snap.selected&&snap.mode==='observe'?null:t.dataset.lgGroup;showAllBehaviors=false;if(snap.mode!=='observe')api.setMode('observe');if(snap.selected)api.select(null);else queue();return;}
  if(t.dataset.lgRate)return void rate(t.dataset.lgRate);
- if(t.hasAttribute('data-lg-goreview')){window.TranPhuLessonGrid.setMode('observe');return;}
+ if(t.hasAttribute('data-lg-open-review')){reviewOpen=true;queue();return;}
+ if(t.hasAttribute('data-lg-close-review')){reviewOpen=false;queue();return;}
+ if(t.hasAttribute('data-lg-goreview')){reviewOpen=true;window.TranPhuLessonGrid.setMode('observe');return;}
  if(t.hasAttribute('data-lg-ppct-ok'))return void confirmPpct(ppct.plan);
  if(t.hasAttribute('data-lg-ppct-edit')){ppct.editing=!ppct.editing;queue();return;}
  if(t.hasAttribute('data-lg-ppct-save'))return void confirmPpct(document.getElementById('lgPpctInput')?.value);

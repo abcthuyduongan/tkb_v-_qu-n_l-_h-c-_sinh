@@ -11,8 +11,8 @@
  .ub-collapsed>button{display:none!important}
  .ub-select{display:flex;flex-direction:column;gap:4px;width:100%;margin:0}
  .ub-select[hidden]{display:none}
- .ub-select>span{font-size:13px;font-weight:600;color:var(--tp-muted,#526681)}
- .ub-select select{min-height:46px;width:100%;font-size:16px;font-weight:600;border-radius:var(--tp-radius-control,8px);border:1px solid var(--tp-border-strong,#c2d3e8);padding:0 12px;background:#fff;color:var(--tp-text,#14284b)}
+ .ub-select>span{font-size:13px;font-weight:500;color:var(--tp-muted,#526681)}
+ .ub-select select{min-height:46px;width:100%;font-size:16px;font-weight:500;border-radius:var(--tp-radius-control,8px);border:1px solid var(--tp-border-strong,#c2d3e8);padding:0 12px;background:#fff;color:var(--tp-text,#14284b)}
  .ub-sr{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;margin:0!important;padding:0!important}
  /* Xếp chỗ: một danh mục công cụ + nút Chốt sơ đồ cân đối. */
  #homeroomPage .layoutConfirmBar{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-items:stretch}
@@ -45,7 +45,7 @@
 /* Xếp chỗ: sơ đồ dùng hết chiều cao màn hình, nhìn từ bàn giáo viên. */
 @media screen{
  @media(min-height:600px){#appView #homeroomPage #seatingViewport{height:clamp(320px,calc(100dvh - 330px),900px)!important}}
- html.ub-compact #appView #homeroomPage #seatingEditor .seat .studentName{font-size:15px!important;font-weight:700;line-height:1.2}
+ html.ub-compact #appView #homeroomPage #seatingEditor .seat .studentName{font-size:15px!important;font-weight:600;line-height:1.2}
  #homeroomPage.ub-seat-collapsed .layoutConfirmBar{width:100%;flex:1 1 100%}
  @media(min-width:1000px) and (min-height:600px){#appView #homeroomPage #seatingViewport{height:clamp(380px,calc(100dvh - 230px),900px)!important}}
 }
@@ -81,7 +81,7 @@
 }
 @media screen{
  html.ub-compact #homeroomPage #seatingEditor .seat{border:2px solid var(--tp-border-strong,#c2d3e8);background:#fff}
- html.ub-compact #homeroomPage #seatingEditor .seat .studentName{font-size:16px!important;font-weight:700;-webkit-line-clamp:1}
+ html.ub-compact #homeroomPage #seatingEditor .seat .studentName{font-size:16px!important;font-weight:600;-webkit-line-clamp:1}
  html.ub-compact #homeroomPage #seatingEditor .deskNum{font-size:0;height:6px}
  html.ub-compact #homeroomPage #seatingEditor .endClass{display:none}
  html.ub-compact #homeroomPage #seatingEditor .group{padding:6px}
@@ -101,3 +101,65 @@
 .wk-col li b{font-size:15px}.wk-col li small{font-size:13px;color:var(--tp-muted,#526681)}
 .wk-col p,.wk-note{margin:0;font-size:13px;color:var(--tp-muted,#526681)}
 .wk-note{margin-top:8px}
+/* Cache102: gom hàng, nút gọn (chỉ khi ub-compact) */
+html.ub-compact #appView .btn{padding:8px 12px;font-size:14px;font-weight:600;min-height:44px}
+html.ub-compact #overviewPage .overview-task{grid-template-columns:minmax(0,1fr) auto;padding:8px 0;gap:8px}
+html.ub-compact #overviewPage .overview-task>button,html.ub-compact #overviewPage .overview-task .btn{width:auto!important;justify-self:end;grid-column:auto!important;white-space:nowrap}
+html.ub-compact .admin-work-items article{flex-direction:row;align-items:center;padding:10px 12px;gap:10px}
+html.ub-compact .admin-work-items p{flex:1;font-size:14px}
+html.ub-compact .admin-work-items button{align-self:center;white-space:nowrap;flex:0 0 auto}
+html.ub-compact #adminQuickActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+html.ub-compact #adminQuickActions>.btn{min-height:44px;font-size:13px;padding:6px 4px;line-height:1.2;white-space:normal}
+html.ub-compact .admin-workspace-nav{gap:6px;margin-top:10px}
+html.ub-compact .rotation-preview-controls button,html.ub-compact .rotation-save .btn{min-height:44px;white-space:nowrap;padding:6px 12px}
+html.ub-compact .rotation-save{flex-wrap:nowrap;gap:8px}
+html.ub-compact .rotation-save span{flex:1 1 auto;min-width:0}
+html.ub-compact #progressPage .report-export-options>.btn{white-space:nowrap}
+html.ub-compact #homeReminders .btn.outline,html.ub-compact .home-reminders .reminder-more{width:auto;margin-left:auto;display:flex;min-height:44px;padding:6px 4px}
+html.ub-compact #todayReviewPanel>summary,html.ub-compact #advancedLesson>summary{min-height:44px;display:flex;align-items:center;font-size:14px;padding:0}
+@media screen and (max-width:759px){
+ html.ub-compact #overviewPage .rd-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ html.ub-compact #overviewPage .rd-stat{display:flex;flex-direction:column-reverse;align-items:center;justify-content:center;text-align:center;min-height:62px;padding:6px 4px;gap:2px}
+ html.ub-compact #overviewPage .rd-stat strong{font-size:22px;line-height:1.1}
+ html.ub-compact #overviewPage .rd-stat>span{font-size:11px;line-height:1.25;display:block}
+ html.ub-compact #overviewPage .rd-stat>span .ui-icon,html.ub-compact #overviewPage .rd-stat small{display:none}
+ html.ub-compact #adminPage .admin-workspace-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ html.ub-compact #adminPage .admin-workspace-nav>*{font-size:13px;padding:6px 4px;line-height:1.2}
+ html.ub-compact .box h2{margin-bottom:8px}
+ html.ub-compact .rotation-preview-controls{flex-wrap:nowrap;align-items:end}
+ html.ub-compact .rotation-preview-controls>label{flex:1 1 auto;min-width:0}
+ html.ub-compact .rotation-preview-controls>button{flex:0 0 auto}
+}
+html.ub-compact #todayReviewPanel>summary::before,html.ub-compact #advancedLesson>summary::before{content:"▸";margin-right:8px;color:var(--tp-muted,#526681);transition:transform .15s}
+html.ub-compact #todayReviewPanel[open]>summary::before,html.ub-compact #advancedLesson[open]>summary::before{transform:rotate(90deg)}
+html.ub-compact #todayReviewPanel>summary::-webkit-details-marker,html.ub-compact #advancedLesson>summary::-webkit-details-marker{display:none}
+html.ub-compact #adminCurrentVersion{padding:8px 12px;font-size:14px;margin-bottom:14px}
+/* Cache102b: Báo cáo lớp – gom ngày + Xem + Xuất một hàng; Lọc thêm + Nội dung một hàng */
+@media screen and (max-width:759px){
+ html.ub-compact #classReportArea>.box{display:flex;flex-wrap:wrap;gap:10px 8px;align-items:flex-start}
+ html.ub-compact #classReportArea>.box>*{flex:1 1 100%;min-width:0;margin:0}
+ html.ub-compact #progressPage #classReportArea #reportMainBar{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}
+ html.ub-compact #progressPage #reportMainBar #reportPrimaryFilters{flex:1 1 auto;min-width:0;display:flex}
+ html.ub-compact #progressPage #reportMainBar #reportPrimaryFilters>label{flex:1 1 auto;max-width:none}
+ html.ub-compact #classReportArea #reportPrimaryFilters input{min-width:0;width:100%;padding:8px 6px;font-size:14px}
+ html.ub-compact #progressPage #reportMainBar .report-actions{display:flex;gap:6px;flex:0 0 auto;width:auto;margin:0;flex-wrap:nowrap}
+ html.ub-compact #progressPage #reportMainBar #makeReport{flex:0 0 auto;padding:6px 10px;white-space:nowrap}
+ html.ub-compact #progressPage #reportMainBar #reportExportMenu>summary{font-size:0;padding:6px 10px;min-width:62px;white-space:nowrap}
+ html.ub-compact #classReportArea #reportExportMenu>summary::before{content:"Xuất";font-size:14px}
+ html.ub-compact #classReportArea #reportExportMenu>summary>*{display:none}
+ html.ub-compact #classReportArea #reportExtraFilters:not([open]){flex:0 0 auto}
+ html.ub-compact #classReportArea #reportExtraFilters:not([open])~#gvcnReportTabs{flex:1 1 0}
+ html.ub-compact #classReportArea #gvcnReportTabs .ub-select{margin:0}
+}
+/* Cache102c: Quản trị – nút nhóm thành lưới, bỏ tiêu đề trùng với nút nhóm đang chọn */
+html.ub-compact #adminPage .admin-group-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
+html.ub-compact #adminPage .admin-group-actions>*{flex:none;width:auto;min-height:44px;font-size:13px;padding:6px 6px;line-height:1.2;white-space:normal}
+@media screen and (max-width:759px){
+ html.ub-compact #adminPage section.box[data-workspace-group]:not([data-workspace-group="overview"])>h2:first-child{display:none}
+ html.ub-compact #adminPage section.box[data-workspace-group]{padding:10px}
+}
+@media screen and (max-width:759px){
+ html.ub-compact #adminPage details.adminPanel>summary h2{font-size:15px;margin:0}
+ html.ub-compact #adminPage details.adminPanel>summary{min-height:44px;display:flex;align-items:center}
+ html.ub-compact #adminPage details.adminPanel{padding:8px 12px}
+}

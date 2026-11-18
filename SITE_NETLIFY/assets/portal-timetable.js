@@ -9,7 +9,7 @@
   doc.documentElement.classList.add('portal-embedded');
   doc.documentElement.classList.toggle('portal-management',!!window.TranPhuReportsContext?.().admin);
   if(!doc.getElementById('portalFrameTokens')){const tokens=doc.createElement('link');tokens.id='portalFrameTokens';tokens.rel='stylesheet';tokens.href='/assets/portal-tokens.css?v=62';doc.head.append(tokens);}
-  if(!doc.getElementById('portalFrameTheme')){const css=doc.createElement('link');css.id='portalFrameTheme';css.rel='stylesheet';css.href='/assets/portal-timetable.css?v=99';doc.head.append(css);}
+  if(!doc.getElementById('portalFrameTheme')){const css=doc.createElement('link');css.id='portalFrameTheme';css.rel='stylesheet';css.href='/assets/portal-timetable.css?v=102';doc.head.append(css);}
   if(!observers.has(doc)){const content=doc.querySelector('.page-shell,.admin-shell');const resize=()=>{if(!target.getClientRects().length)return;const h=Math.ceil(content.getBoundingClientRect().height+16);if(h>0&&target.style.height!==h+'px'){target.style.minHeight='0';target.style.height=h+'px';}};const observer=new ResizeObserver(resize);observer.observe(content);observers.set(doc,observer);resize();}
   if(target===frame){markToday(doc);mineByDefault(doc);try{doc.documentElement.classList.toggle('portal-compact',localStorage.getItem('tranphu-compact-menus')!=='off');}catch{}}
   if(target===frame){share.disabled=!doc.getElementById('shareBtn');print.disabled=!doc.getElementById('printBtn');}
@@ -35,6 +35,7 @@
   let todayCardRow=null;
   const todayText=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date());
   const apply=()=>{
+   for(const td of doc.querySelectorAll('.lesson-mobile-table td'))td.classList.toggle('portal-nolesson',/^\s*Chưa có bài học\s*$/i.test(td.querySelector('strong')?.textContent||''));
    for(const th of doc.querySelectorAll('.lesson-mobile-table th[rowspan]')){const on=th.textContent.includes(todayText);th.classList.toggle('portal-today',on);let row=th.parentElement,n=Number(th.getAttribute('rowspan'))||1;while(row&&n-->0){row.classList.toggle('portal-today',on);if(on&&!todayCardRow)todayCardRow=row;row=row.nextElementSibling;}}
    const norm=v=>String(v||'').trim().toLowerCase();
    let todayCard=null;

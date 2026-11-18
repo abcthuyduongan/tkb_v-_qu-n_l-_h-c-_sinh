@@ -59,34 +59,28 @@
  .portal-embedded .compact-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
  .portal-embedded .compact-controls>.field{margin:0;min-width:0}
  .portal-embedded .compact-toolbar .segmented{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);flex:1 1 auto;min-width:0;border-radius:10px;overflow:hidden}
- .portal-embedded .compact-toolbar .segmented button{font-size:var(--tp-font-button,14px);font-weight:700;white-space:nowrap}
+ .portal-embedded .compact-toolbar .segmented button{font-size:var(--tp-font-button,14px);font-weight:600;white-space:nowrap}
  .portal-embedded .compact-controls .compact-toolbar #optionsToggle{height:46px;min-height:46px;border-radius:10px;align-self:center}
  .portal-embedded .compact-toolbar #lessonControls{flex-wrap:nowrap}
  .portal-embedded .compact-toolbar #weekControls[hidden]{display:none!important}
  .portal-embedded .panel-meta{margin-top:8px}
- .portal-embedded #openClassWorkspace{width:100%;border-radius:10px;font-weight:700;font-size:15px}
+ .portal-embedded #openClassWorkspace{width:100%;border-radius:10px;font-weight:600;font-size:15px}
  .portal-embedded .paper-title{text-align:center}
  /* Thẻ ngày: chữ lớn hơn, tiết trống thu nhỏ để thấy nhiều ngày hơn. */
  .portal-embedded .day-card{border-radius:12px;overflow:hidden}
  .portal-embedded .day-card h4{font-size:16px;padding:10px 12px;margin:0}
  .portal-embedded .period-row{min-height:46px;align-items:center}
- .portal-embedded .period-badge{font-size:13px;font-weight:700;min-width:52px}
- .portal-embedded .period-content strong{font-size:16px;line-height:1.3}
+ .portal-embedded .period-badge{font-size:13px;font-weight:600;min-width:52px}
+ .portal-embedded .period-content strong{font-size:15px;font-weight:500;line-height:1.3}
  .portal-embedded .period-row.off{min-height:28px;opacity:.55}
  .portal-embedded .period-row.off .period-content strong:empty::after{content:"—";color:#9aa9bd;font-weight:400}
  /* Hôm nay. */
  .portal-embedded .day-card.portal-today{border:2px solid var(--tp-primary,#075cc2);box-shadow:0 0 0 3px #075cc21f}
  .portal-embedded .day-card.portal-today h4{background:var(--tp-primary,#075cc2);color:#fff}
- .portal-embedded .day-card.portal-today h4::after{content:"Hôm nay";float:right;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#fff;color:var(--tp-primary,#075cc2)}
+ .portal-embedded .day-card.portal-today h4::after{content:"Hôm nay";float:right;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:#fff;color:var(--tp-primary,#075cc2)}
  .portal-embedded .day-head.portal-today{background:var(--tp-primary,#075cc2)!important;color:#fff!important}
  .portal-embedded .schedule-cell.portal-today{background:#eef5ff}
  .portal-embedded .schedule-cell .main{font-size:15px}
- @media(max-width:759px){
-  .portal-embedded .mobile-schedule{display:grid!important;grid-template-columns:1fr!important;gap:10px}
- }
- @media(min-width:560px) and (max-width:759px){
-  .portal-embedded .mobile-schedule{grid-template-columns:repeat(2,minmax(0,1fr))!important}
- }
 }
 /* Ẩn nhãn trên ô chọn (Nội dung, Chọn lớp…) cho gọn; vẫn giữ cho trình đọc màn hình. */
 @media screen{
@@ -100,7 +94,7 @@
  .portal-embedded .lesson-mobile-table th.portal-today small{color:#fff}
  .portal-embedded .lesson-mobile-table tr.portal-today td{background:#eef5ff}
  .portal-embedded .lesson-mobile-table tr.off td{padding-top:4px;padding-bottom:4px;opacity:.55}
- .portal-embedded .lesson-mobile-table td strong{font-size:16px}
+ .portal-embedded .lesson-mobile-table td strong{font-size:14px;font-weight:500;line-height:1.35}
  @media(max-width:759px){.portal-embedded .compact-toolbar #lessonControls{flex-wrap:nowrap;gap:6px}.portal-embedded .compact-toolbar .segmented{flex:1 1 0;min-width:0}.portal-embedded .compact-toolbar .segmented button{padding:6px 4px;min-width:0}.portal-embedded .compact-toolbar #weekControls{flex:0 0 auto;gap:2px}.portal-embedded .compact-toolbar #weekControls label{font-size:0;gap:0}.portal-embedded .compact-toolbar #weekControls #lessonWeek{font-size:15px;width:44px;height:44px;text-align:center}.portal-embedded .compact-toolbar #weekControls button{display:inline-flex!important;min-width:30px;height:44px;padding:0 4px;align-items:center;justify-content:center}.portal-embedded .compact-toolbar #currentWeek{display:none!important}}
 }
 /* Gọn TKB theo góp ý: bỏ phần thông tin phụ, liên kết trùng menu. */
@@ -114,3 +108,25 @@
  .portal-compact.portal-embedded .panel-meta:not(:has(#latestVersionBtn:not([hidden]))):has(#syncState.ok){display:none!important}
  .portal-compact.portal-embedded .paper-divider{display:none}
 }
+@media screen{
+ .portal-embedded .lesson-mobile-table td.portal-nolesson strong{font-size:13px!important;font-weight:400;color:#8a9ab0}
+ .portal-embedded .lesson-mobile-table td.portal-nolesson small{font-size:14px;font-weight:500;color:var(--tp-text,#14284b)}
+ .portal-embedded .lesson-mobile-table td.portal-nolesson{display:flex;flex-direction:column-reverse;gap:2px}
+ .portal-embedded .lesson-mobile-table td strong{font-weight:500}
+ .portal-embedded .schedule-head h3{font-family:var(--tp-font-family,"Segoe UI",Tahoma,Arial,sans-serif)!important}
+}
+/* Cache102: TKB gọn trên điện thoại */
+@media screen and (max-width:600px){
+html.portal-compact .paper-title{display:none}
+html.portal-compact .schedule-head{margin:0 0 4px;min-height:0}
+html.portal-compact .schedule-head h3{font-size:13px;font-weight:600;margin:0;color:var(--tp-muted,#526681)}
+html.portal-compact .lesson-mobile-table thead{display:none}
+html.portal-compact .lesson-mobile-table th[rowspan]{width:66px;padding:6px 1px;font-size:12px;line-height:1.25}
+html.portal-compact .lesson-mobile-table th[rowspan] small{font-size:9.5px;display:block;white-space:nowrap;letter-spacing:-.2px}
+html.portal-compact .lesson-mobile-table td:first-of-type{width:44px;padding:6px 2px;font-size:12px;text-align:center}
+html.portal-compact .lesson-mobile-table td{padding:6px 8px}
+html.portal-compact .lesson-mobile-table tr.off td{padding-top:1px;padding-bottom:1px;font-size:11px;line-height:1.2}
+html.portal-compact .lesson-mobile-table td small{font-size:12px}
+}
+.portal-embedded .day-card.portal-today h4{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.portal-embedded .day-card.portal-today h4::after{float:none;font-size:11px;padding:1px 6px}

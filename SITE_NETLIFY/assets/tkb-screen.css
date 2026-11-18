@@ -1,0 +1,9 @@
+/* Tra cứu TKB công khai: trên màn hình dùng phông giao diện, bỏ giờ cập nhật; bản in giữ mẫu giấy (serif). */
+@media screen{
+ .schedule-head h3{font-family:var(--tp-font-family,"Segoe UI",Tahoma,Arial,sans-serif);font-size:17px;font-weight:600;color:var(--tp-muted,#526681)}
+ .schedule-head{padding:8px 2px 4px}
+ #lastUpdated{display:none}
+ .day-card h4{font-weight:600}
+ .period-row.off{min-height:30px;opacity:.6}
+ .period-content strong{font-weight:600}
+}
