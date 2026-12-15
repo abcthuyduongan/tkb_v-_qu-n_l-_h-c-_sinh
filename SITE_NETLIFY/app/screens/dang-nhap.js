@@ -4,15 +4,15 @@
  const AUTHOR='<p class="author">Tác giả: Đặng Ánh Sáng · <a href="tel:0984956383">0984 956 383</a></p>';
  function pwToggle(root){root.querySelectorAll('.pw button').forEach(b=>b.onclick=()=>{const i=b.previousElementSibling,show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'Ẩn':'Xem';b.setAttribute('aria-pressed',String(show));});}
  window.V7.register('dang-nhap',{full:false,render(view){
-  view.innerHTML=`<section class="login"><div class="logo" aria-hidden="true">TP</div><p class="school">Trường TH&amp;THCS Trần Phú</p><h1>Thời khóa biểu</h1>
+  view.innerHTML=`<section class="login"><div class="login-brand"><div class="logo" aria-hidden="true">TP</div><p class="school">Trường TH&amp;THCS Trần Phú</p><h1>Thời khóa biểu</h1></div>
   <form id="loginForm" novalidate><label class="field"><span>Tên đăng nhập</span><input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
   <label class="field"><span>Mật khẩu</span><span class="pw"><input id="password" name="password" type="password" autocomplete="current-password" required><button type="button" aria-pressed="false" aria-label="Xem mật khẩu">Xem</button></span></label>
   <p id="loginError" class="error" role="alert"></p><button id="loginBtn" class="btn primary block">Đăng nhập</button></form>
-  <p class="note">Quên mật khẩu? Báo quản trị nhà trường cấp lại.</p>
+  <p class="note">Quên mật khẩu? Liên hệ quản trị nhà trường để được cấp lại. Mật khẩu tạm hết hạn sau 24 giờ.</p>
   <a class="btn ghost block" href="/tra-cuu/">Xem TKB không cần đăng nhập</a>${AUTHOR}</section>`;
   pwToggle(view);
   const form=view.querySelector('#loginForm'),err=view.querySelector('#loginError'),btn=view.querySelector('#loginBtn'),user=view.querySelector('#username'),pw=view.querySelector('#password');
-  user.focus();
+  if(!matchMedia('(pointer:coarse)').matches)user.focus();
   form.onsubmit=async e=>{e.preventDefault();if(btn.disabled)return;err.textContent='';
    if(!user.value.trim())return err.textContent='Nhập tên đăng nhập.',user.focus();
    if(!pw.value)return err.textContent='Nhập mật khẩu.',pw.focus();
@@ -24,7 +24,7 @@
  }});
  window.V7.register('doi-mat-khau',{full:false,tab:'toi',async render(view,params){
   const forced=params.bat_buoc==='1';
-  view.innerHTML=`<section class="login"><div class="logo" aria-hidden="true">TP</div><h1 style="font-size:24px">${forced?'Đặt mật khẩu riêng':'Đổi mật khẩu'}</h1>
+  view.innerHTML=`<section class="login"><div class="login-brand"><div class="logo" aria-hidden="true">TP</div><h1 style="font-size:24px">${forced?'Đặt mật khẩu riêng':'Đổi mật khẩu'}</h1></div>
   ${forced?'<p class="note">Bạn đang dùng mật khẩu tạm. Đặt mật khẩu riêng để tiếp tục. Mật khẩu tạm chỉ dùng được trong 24 giờ.</p>':''}
   <form id="pwForm" novalidate>
   <label class="field"><span>${forced?'Mật khẩu tạm':'Mật khẩu hiện tại'}</span><span class="pw"><input id="cur" type="password" autocomplete="current-password"><button type="button" aria-label="Xem mật khẩu">Xem</button></span></label>

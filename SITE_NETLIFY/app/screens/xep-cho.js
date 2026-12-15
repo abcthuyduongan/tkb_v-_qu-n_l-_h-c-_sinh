@@ -30,7 +30,7 @@
    view.innerHTML=`<p class="note">${ws.is_confirmed?'<span class="tag now">Đã chốt</span> ':'<span class="tag warn">Chưa chốt</span> '}${selected?'Đang chọn <b>'+esc(name(selected))+'</b>: chạm chỗ trống để chuyển, chạm em khác để đổi chỗ.':'Chạm tên một em để bắt đầu.'}</p>`+pager+
     `<div class="groups" style="grid-template-columns:repeat(${groups.length},1fr)">${groups.join('')}</div><p class="teacher-desk">Bàn giáo viên</p>`+
     (loose.length?`<section class="card"><h2>Chưa có chỗ <span class="count">(${loose.length})</span></h2><div class="chips">${loose.map(s=>`<button type="button" class="chip" data-loose="${s.id}" aria-pressed="${selected===s.id}">${esc(s.full_name)}</button>`).join('')}</div></section>`:'')+
-    `<p class="note">Đổi số tổ, số bàn hoặc luân chuyển hằng tuần: <a href="/giao-vien/?page=homeroom">mở bản đầy đủ</a>.</p>`+
+    `<a class="btn block" href="#/so-do?c=${encodeURIComponent(cls)}">Số tổ, bàn và luân chuyển</a>`+
     `<div class="dock"><div class="dock-in" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" id="undo" class="btn" ${lastAction&&!busy?'':'disabled'}>Hoàn tác</button><button type="button" id="lock" class="btn primary" ${homeroom&&!busy?'':'disabled'} title="${homeroom?'':'Chỉ GVCN chốt sơ đồ'}">${ws.is_confirmed?'Chốt lại sơ đồ':'Chốt sơ đồ'}</button></div></div>`;
   }
   async function apply(changes,undoOf=null){

@@ -56,9 +56,9 @@
     setSync('Đang mở dữ liệu trên máy…');
     try{snapshot=await TkbStore.get();}catch(e){setSync('Không mở được bộ nhớ thiết bị: '+e.message,'warn');}
     if(snapshot){applySnapshot(snapshot);const requested=new URL(location.href).searchParams.get('version'),target=requested?state.versions.find(v=>v.id===requested):currentVersion(state.versions);if(target&&target.id!==state.version.id&&navigator.onLine)try{await install(await TkbStore.manifest(),target,{quiet:true});}catch(e){setSync(e.message+' Bản đang xem có thể đã cũ.','warn');}checkUpdates(false);return;}
-    try{const m=await TkbStore.manifest();if(!m.versions.length){el('emptyState').hidden=false;setSync('Chưa có TKB công bố');return;}
+    try{const m=await TkbStore.manifest();if(!m.versions.length){el('emptyState').querySelector('h2').textContent='Chưa có thời khóa biểu được công bố';el('emptyState').querySelector('p').textContent='Vui lòng quay lại sau hoặc liên hệ nhà trường.';el('emptyState').hidden=false;setSync('Chưa có TKB công bố');return;}
       const q=new URL(location.href).searchParams,v=m.versions.find(v=>v.id===q.get('version'))||currentVersion(m.versions);if(!v)throw Error('Chưa có TKB được quản trị xác nhận áp dụng.');await install(m,v,{quiet:true});
-    }catch(e){setSync('Chưa có bản lưu. Cần mạng để tải lần đầu. '+e.message,'warn');el('emptyState').hidden=false;}
+    }catch(e){setSync('Không có bản lưu trên thiết bị.','warn');const empty=el('emptyState');empty.hidden=false;empty.querySelector('h2').textContent='Chưa tải được thời khóa biểu';empty.querySelector('p').textContent='Kiểm tra kết nối mạng rồi tải lại trang.';}
   }
 
   async function loadVersion(version,updateUrl=true){

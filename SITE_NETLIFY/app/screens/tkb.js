@@ -11,6 +11,11 @@
   if(state.day===null){const d=api.dayNo(today);state.day=d>=2&&d<=7?d:2;}
   const classes=[...new Set(c.entries.map(e=>e.class_code))].sort((a,b)=>a.localeCompare(b,'vi',{numeric:true}));
   const teachers=[...new Map(c.entries.filter(e=>e.teacher_code).map(e=>[e.teacher_code,e.teacher_name||e.teacher_code])).entries()].sort((a,b)=>String(a[1]).localeCompare(String(b[1]),'vi'));
+  if(classes.includes(params.class)){state.cls=params.class;state.who='class'}
+  else if(teachers.some(([id])=>id===params.teacher)){state.teacher=params.teacher;state.who=params.teacher===code&&!c.admin?'me':'other'}
+  if(/^\d{4}-\d{2}-\d{2}$/.test(params.date||'')&&Number.isFinite(Date.parse(params.date))&&api.dayNo(params.date)>=2){
+   state.day=api.dayNo(params.date);state.week=Math.round((Date.parse(api.weekStart(params.date))-Date.parse(api.weekStart(today)))/604800000)
+  }
   if(!state.cls)state.cls=api.homeroom(c)[0]||api.myClasses(c)[0]||classes[0]||'';
   if(!state.teacher)state.teacher=teachers.find(([k])=>k!==code)?.[0]||'';
   const monday=api.addDays(api.weekStart(today),state.week*7),dateOf=d=>api.addDays(monday,d-2);
@@ -35,7 +40,7 @@
    if(state.mode==='lesson'&&state.who==='me'&&!ppctRows&&!ppctError){
     const all=c.entries.filter(e=>e.teacher_code===code&&(!e.status||e.status==='Học')).map(e=>({...e,period_no:+e.period_no,lesson_date:dateOf(+e.day_no)})).filter(e=>+e.day_no>=2&&+e.day_no<=7);
     try{ppctRows=await api.ppct(c,all);}catch(error){ppctError=api.plain(error);}
-    if(isCurrent())paint();
+    if(isCurrent()&&ppctRows)paint();
    }
   }
   view.onclick=async e=>{

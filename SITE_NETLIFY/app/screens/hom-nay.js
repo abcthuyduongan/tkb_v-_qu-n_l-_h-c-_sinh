@@ -6,7 +6,7 @@
  window.V7.register('hom-nay',{tab:'hom-nay',async render(view,params,c,{isCurrent}){
   clearInterval(timer);
   const date=api.today(),title=api.weekday(date).replace(/^./,x=>x.toUpperCase())+', '+api.dm(date);
-  setTop({title:'Hôm nay',sub:title+(c.profile?.teacher_name?' · '+c.profile.teacher_name:'')});
+  setTop({title:'Hôm nay',sub:title});
   view.innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
   const plan=api.plan(c),now=api.nowMinutes();
   let sessions=[],alerts=[],problem='';
@@ -37,7 +37,27 @@
   if(pend.length)todo.push({text:pend.length+' thao tác đang lưu trên máy, chờ gửi'+(pend.some(o=>o.state==='blocked')?' (có bản cần kiểm tra)':''),href:'#/toi',label:'Xem'});
   if(!isCurrent())return;
   const todoHtml=todo.length?`<section class="card"><h2>Cần làm <span class="count">(${todo.length})</span></h2><ul class="list">${todo.map(t=>`<li><span class="main"><b>${esc(t.text)}</b></span><a class="btn small" href="${t.href}">${esc(t.label)}</a></li>`).join('')}</ul></section>`:'';
-  view.innerHTML=(problem?`<div class="card note" role="status">${esc(problem)}</div>`:'')+`<div class="home-grid"><div>${hero}${list}</div><div>${todoHtml}</div></div>`;
+  view.innerHTML='<h2 class="welcome">'+esc(c.profile?.teacher_name?"Xin chào, "+c.profile.teacher_name:"Lịch dạy hôm nay")+"</h2>"+(problem?`<div class="card note" role="status">${esc(problem)}</div>`:'')+`<div class="home-grid"><div>${hero}${list}</div><div>${todoHtml}</div></div>`;
+  const cls=api.homeroom(c)[0];
+  const aside=view.querySelector('.home-grid>div:last-child');
+  if(aside&&!todoHtml)aside.innerHTML='<section class="card desktop-only"><h2>Cần làm</h2><p class="muted">Chưa có việc cần xử lý.</p><a href="#/tkb" class="btn block">Mở thời khóa biểu</a></section>';
+  if(aside&&cls&&innerWidth>=1024){
+   const monday=api.weekStart(date);
+   Promise.all([api.attendanceReport(c,cls,monday,date),api.observationsRange(c,cls,monday,date)]).then(([report,obs])=>{
+    if(!isCurrent()||!aside.isConnected)return;
+    const sum=k=>(report||[]).reduce((n,r)=>n+(+r[k]||0),0);
+    const values=[['absent','Lượt vắng',sum('absent')],['late','Đi muộn',sum('late')],['positive','Ghi nhận tốt',obs.filter(x=>x.category==='positive').length],['concern','Cần lưu ý',obs.filter(x=>x.category==='concern').length]];
+    const link='#/bao-cao?c='+encodeURIComponent(cls)+'&period=week';
+    aside.insertAdjacentHTML('beforeend','<section class="card desktop-only"><h2>Lớp '+esc(cls)+' tuần này</h2><div class="tiles">'+values.map(([k,l,n])=>'<a class="tile" data-num="'+k+'" href="'+link+'"><span class="big">'+n+'</span>'+l+'</a>').join('')+'</div><a class="btn ghost block" href="'+link+'">Mở báo cáo tuần</a></section>');
+   }).catch(()=>{if(isCurrent())aside.insertAdjacentHTML('beforeend','<a class="btn block" href="#/lop">Xem lớp chủ nhiệm</a>')});
+  }
+  if(focus&&view.querySelector('#enterLesson')){
+   api.ppct(c,[{...focus,day_no:api.dayNo(date)}]).then(rows=>{
+    const title=rows?.[0]?.ppct?.title;
+    if(title&&isCurrent())view.querySelector('#enterLesson')?.insertAdjacentHTML('beforebegin','<p class="note">'+esc(title)+'</p>');
+   }).catch(()=>{});
+  }
+
   timer=setInterval(()=>{if(!document.hidden&&location.hash.startsWith('#/hom-nay'))window.V7.render();else clearInterval(timer);},60000);
  }});
 })();

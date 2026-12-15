@@ -9,7 +9,9 @@ for(const [name,digest] of Object.entries(manifest)){
  const target=path.resolve(root,name);assert(target.startsWith(root+path.sep));
  assert.equal(createHash('sha256').update(await readFile(target)).digest('hex'),digest,'Changed release file: '+name);
 }
+assert.deepEqual(await readFile(path.join(root,'SITE_NETLIFY/index.html')),await readFile(path.join(root,'SITE_NETLIFY/app/index.html')));
 assert.deepEqual(await readFile(path.join(root,'SITE_NETLIFY/index.html')),await readFile(path.join(root,'SITE_NETLIFY/giao-vien/index.html')));
+assert.ok((await stat(path.join(root,'SITE_NETLIFY/giao-vien/cong-cu.html'))).size>1000);
 for(const name of ['SQL','netlify'])assert.equal(await stat(path.join(root,'SITE_NETLIFY',name)).then(()=>true,()=>false),false,'Private source under publish');
 const fn=await import('../netlify/functions/teacher-accounts.mjs');assert.equal(typeof fn.handler,'function');
-console.log('PASS release checksums, portal mirror, private/public layout and Function import: '+Object.keys(manifest).length+' files');
+console.log('PASS release checksums, V7 home, teacher routes and tools, private/public layout and Function import: '+Object.keys(manifest).length+' files');

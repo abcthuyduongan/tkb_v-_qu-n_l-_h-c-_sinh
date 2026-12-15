@@ -134,7 +134,7 @@
     const uid=session?.user?.id||'';
     if(uid!==currentUser){authRevision++;approvedUser='';checkedAt=0;clearWorkspace();currentUser=uid;}
     el('logoutBtn').hidden=!session;
-    if(!session){authRevision++;el('adminAuthGate').hidden=true;el('loginCard').hidden=false;return;}
+    if(!session){authRevision++;el('loginCard').hidden=true;location.replace('/#/viec');return;}
     try{localStorage.setItem(confirmedAuthKey,uid);}catch{}
     el('loginCard').hidden=true;
     if(session.user.app_metadata?.force_password_change){if(el('returnToPortal'))el('returnToPortal').href='/?page=admin';clearWorkspace();authGate('Cần đặt mật khẩu riêng tại ứng dụng trước khi quản lý TKB.');return;}

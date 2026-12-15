@@ -2,8 +2,8 @@
 (()=>{'use strict';
  const $=id=>document.getElementById(id),api=()=>window.V7Api;
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const VERSION='2';
- const FILES={'dang-nhap':'dang-nhap','doi-mat-khau':'dang-nhap','hom-nay':'hom-nay','tiet':'trong-tiet','tkb':'tkb','lop':'lop','toi':'toi','viec':'viec','xep-cho':'xep-cho','bao-cao':'bao-cao'};
+ const VERSION='4';
+ const FILES={'huong-dan':'toi','hoc-sinh':'lop','ho-tro':'lop','so-do':'lop','dang-nhap':'dang-nhap','doi-mat-khau':'dang-nhap','hom-nay':'hom-nay','tiet':'trong-tiet','tkb':'tkb','lop':'lop','toi':'toi','viec':'viec','xep-cho':'xep-cho','bao-cao':'bao-cao'};
  const screens={},loading=new Map();
  const ICONS={
   'hom-nay':'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -14,6 +14,17 @@
  const TEACHER_TABS=[['hom-nay','Hôm nay'],['tkb','TKB'],['lop','Lớp'],['toi','Tôi']];
  const ADMIN_TABS=[['viec','Việc'],['tkb','TKB'],['lop','Toàn trường'],['toi','Tôi']];
 
+
+ const initial=new URLSearchParams(location.search);
+ const legacy=initial.get('page');
+ if(!location.hash&&(legacy||initial.has('mode'))){
+  const screen=({timetable:'tkb',schoolTimetable:'tkb',home:'hom-nay',admin:'viec',progress:'lop',homeroom:'lop',students:'lop',overview:'hom-nay',class:'hom-nay'})[legacy]||'tkb';
+  const query=new URLSearchParams();
+  for(const k of ['class','teacher','date'])if(initial.has(k))query.set(k,initial.get(k));
+  if(initial.has('class'))query.set('c',initial.get('class'));
+  history.replaceState(null,'',location.pathname+'#/'+screen+(query.size?'?'+query:''));
+ }
+ let afterLogin='';
  function route(){const raw=location.hash.replace(/^#\/?/,'')||'';const [name,query='']=raw.split('?');return {name:name||'',params:Object.fromEntries(new URLSearchParams(query))};}
  function go(name,params){const q=params?new URLSearchParams(params).toString():'';const next='#/'+name+(q?'?'+q:'');if(location.hash===next)render();else location.hash=next;}
  function load(name){
@@ -26,8 +37,8 @@
  function sheet({title,body='',actions=[]}){
   return new Promise(resolve=>{
    const back=document.createElement('div');back.className='sheet-back';back.innerHTML='<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><h2 id="sheetTitle">'+esc(title)+'</h2><div class="sheet-body">'+body+'</div><div class="actions"></div></div>';
-   const box=back.querySelector('.actions'),close=value=>{back.remove();document.removeEventListener('keydown',onKey);resolve(value);};
-   const onKey=e=>{if(e.key==='Escape')close(null);};
+   const box=back.querySelector('.actions'),close=value=>{window.removeEventListener('hashchange',cancel);back.remove();document.removeEventListener('keydown',onKey);resolve(value);};
+   const cancel=()=>close(null);window.addEventListener('hashchange',cancel,{once:true});const onKey=e=>{if(e.key==='Escape')close(null);};
    for(const a of [...actions,{label:'Đóng',value:null,kind:'ghost'}]){const b=document.createElement(a.href?'a':'button');if(a.href)b.href=a.href;else b.type='button';b.className='btn block '+(a.kind||'');b.textContent=a.label;if(a.disabled)b.setAttribute('disabled','');b.onclick=()=>close(a.value);box.append(b);}
    back.addEventListener('click',e=>{if(e.target===back)close(null);});document.addEventListener('keydown',onKey);
    document.body.append(back);box.querySelector('button,a')?.focus();
@@ -54,19 +65,19 @@
   const id=++generation,{name,params}=route(),view=$('view');
   try{
    const user=await api().session();if(id!==generation)return;
-   if(!user){if(!['dang-nhap'].includes(name))return go('dang-nhap');}
+   if(!user){if(name!=='dang-nhap'){afterLogin=['tkb','lop','huong-dan','viec'].includes(name)?location.hash:'';return go('dang-nhap')}}else if(afterLogin&&!user.app_metadata?.force_password_change){const dest=afterLogin;afterLogin='';if(location.hash!==dest){location.hash=dest;return}}
    else if(user.app_metadata?.force_password_change&&name!=='doi-mat-khau')return go('doi-mat-khau',{bat_buoc:'1'});
    else if(name==='dang-nhap'||!name)return go('hom-nay');
    let ctx=null;
    if(user&&name!=='doi-mat-khau'){
     ctx=await api().boot(user);if(id!==generation)return;
-    if(ctx.admin&&name==='hom-nay')return go('viec');
+    if(!ctx.admin&&name==='viec')return go('hom-nay');if(ctx.admin&&name==='hom-nay')return go('viec');
    }
    const screen=await load(name);if(id!==generation)return;
    document.body.classList.toggle('full',!!screen.full);document.body.classList.toggle('no-auth',!user);
    $('tabs').hidden=!user||!!screen.full||name==='doi-mat-khau';if(user&&ctx)tabs(ctx,screen.tab||name);
    if(!user||name==='doi-mat-khau')$('top').hidden=true;
-   band();view.onclick=view.oninput=view.onchange=null;view.focus({preventScroll:true});window.scrollTo(0,0);
+   view.removeAttribute('aria-busy');view.dataset.page=name;band();view.onclick=view.oninput=view.onchange=null;view.focus({preventScroll:true});window.scrollTo(0,0);
    await screen.render(view,params,ctx,{isCurrent:()=>id===generation});
   }catch(error){if(id===generation){$('top').hidden=true;errorView(view,error);}}
  }

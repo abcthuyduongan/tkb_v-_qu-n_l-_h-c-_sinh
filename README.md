@@ -1,6 +1,8 @@
-# Trần Phú — bản 7 (15/12/2026)
+# TKB Trần Phú · Bản 7 · v108
 
-Bản 7 thêm giao diện điện thoại mới tại `/app/` (Hôm nay · TKB · Lớp · Tôi; quản trị: Việc · TKB · Toàn trường · Tôi), chạy song song bản cũ ở `/` và `/giao-vien/`, dùng chung tài khoản và dữ liệu. Có điểm danh/nhận xét trong tiết (lưu tạm khi mất mạng), "Đã dạy bài này", xếp chỗ, báo cáo lớp (Excel), cấp tài khoản trên điện thoại. Mật khẩu tạm 10 ký tự ngẫu nhiên, hết hạn sau 24 giờ. Nhãn nhận định tiết: Rất tốt / Tốt / Bình thường / Cần chú ý.
+Trang chủ, /app/ và /giao-vien/ cùng mở giao diện mới. Công cụ chuyên sâu ở /giao-vien/cong-cu.html. Chỉ công khai SITE_NETLIFY qua cấu hình netlify.toml.
+
+Dùng Node 22. Kiểm tra trước khi đưa lên bằng `node scripts/verify-release.mjs`. Khi thử trên trình duyệt từng dùng bản cũ, chờ gửi hết thao tác rồi đóng các thẻ của trường và mở lại.
 
 **SQL:** sau SQL17 chạy **18_NHAN_NHAN_DINH_TIET_BAN7.sql** rồi **03** (kiểm `nhan_ban7_installed=true`). Chạy SQL18 trước khi deploy mã. Không có bảng mới.
 

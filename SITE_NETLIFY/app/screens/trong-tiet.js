@@ -20,7 +20,7 @@
   if(lesson.lesson_date!==api.today())return fail('Chỉ ghi nhận tiết học trong ngày hôm nay. Tiết đã qua xem trong Báo cáo.');
   const day=api.dayNo(lesson.lesson_date),code=c.profile?.teacher_code||'';
   const inTkb=c.entries.some(e=>e.teacher_code===code&&code&&+e.day_no===day&&+e.period_no===lesson.period_no&&e.class_code===lesson.class_code&&e.subject===lesson.subject&&(!e.status||e.status==='Học'));
-  if(!inTkb)return fail('Tiết này không có trong TKB của bạn hôm nay. Nếu dạy thay, dùng bản đầy đủ để mở tiết thủ công.');
+  if(!inTkb)return fail('Tiết này không có trong TKB của bạn hôm nay. Nếu dạy thay, vào Tôi → Công cụ chuyên sâu để mở tiết thủ công.');
   view.innerHTML='<p class="loading">Đang mở tiết…</p>';
   let session;
   try{const opened=await api.durable('open',api.envelope(c,lesson));session=opened.result?.session||{...opened.op.lesson,_pending:true};}
@@ -29,6 +29,10 @@
   let cls,st;
   try{[cls,st]=await Promise.all([api.classData(c,lesson,session),api.lessonState(session)]);}catch(error){if(isCurrent())window.V7.errorView(view,error);return;}
   if(!isCurrent())return;
+  if(cls.confirmed&&cls.rotation?.enabled){
+   const projected=window.TranPhuSeatingRotation.project(cls.layout,cls.seats,cls.rotation,lesson.lesson_date);
+   cls={...cls,seats:projected.seats,order:projected.order};
+  }
   const env=()=>api.envelope(c,session);
   const readOnly=!!session.ended_at;
   const roster=new Set([...(st.state?.roster_ids||[]),...cls.students.filter(s=>s.active!==false).map(s=>s.id)]);
@@ -55,14 +59,14 @@
    if(!cls.seats.length||!groupsCount){return '<p class="note">Lớp chưa có sơ đồ chỗ ngồi; hiện theo tên.</p><div class="desks" style="grid-template-columns:repeat(3,1fr);display:grid">'+people.map(seatHtml).join('')+'</div>';}
    const n=perPage(),pages=Math.ceil(groupsCount/n);if(page>=pages)page=0;
    const from=page*n,groups=[];
-   for(let g=from+1;g<=Math.min(groupsCount,from+n);g++){
+   for(let i=from+1;i<=Math.min(groupsCount,from+n);i++){const g=cls.order?.[i-1]||i;
     const desks=+cls.layout[g-1]||0,rows=[];
     for(let d=desks;d>=1;d--){const at=k=>{const seat=cls.seats.find(x=>x.group_no===g&&x.desk_no===d&&x.seat_no===k),s=seat&&byId.get(seat.student_id);if(s)seated.add(s.id);return s;};rows.push('<div class="desk">'+seatHtml(at(1))+seatHtml(at(2))+'</div>');}
     groups.push('<div class="group"><h3>Tổ '+g+'</h3><div class="desks">'+rows.join('')+'</div></div>');
    }
    for(const seat of cls.seats)seated.add(seat.student_id);
    const loose=people.filter(s=>!seated.has(s.id));
-   const pager=pages>1?'<div class="pager" role="group" aria-label="Chọn tổ">'+Array.from({length:pages},(_,i)=>{const a=i*n+1,b=Math.min(groupsCount,a+n-1);return `<button type="button" data-page="${i}" aria-pressed="${i===page}">Tổ ${a===b?a:a+'–'+b}</button>`;}).join('')+'</div>':'';
+   const pager=pages>1?'<div class="pager" role="group" aria-label="Chọn tổ">'+Array.from({length:pages},(_,i)=>{const a=i*n+1,b=Math.min(groupsCount,a+n-1);return `<button type="button" data-page="${i}" aria-pressed="${i===page}">${cls.order?'Dãy':'Tổ'} ${a===b?a:a+'–'+b}</button>`;}).join('')+'</div>':'';
    return (cls.confirmed?'':'<p class="note">Sơ đồ chưa được GVCN chốt.</p>')+pager+'<div class="groups cols-'+Math.min(n,groups.length)+'" style="grid-template-columns:repeat('+groups.length+',1fr)">'+groups.join('')+'</div><p class="teacher-desk">Bàn giáo viên</p>'+(loose.length?'<h3 class="small muted">Chưa có chỗ</h3><div class="desks" style="display:grid;grid-template-columns:repeat(3,1fr)">'+loose.map(seatHtml).join('')+'</div>':'');
   }
   function obsFor(id){return observations.filter(o=>o.student_id===id);}

@@ -11,16 +11,16 @@
   const p=c.profile||{},user=String(c.user.email||'').replace(/^tp\./,'').replace(/@accounts\.tranphu\.invalid$/,'');
   const ops=(await api.pendingOps()).filter(o=>o.userId===c.user.id);
   const roles=[...new Set(c.access.filter(a=>a.school_year===c.year).map(a=>(a.role==='gvcn'?'GVCN ':'Dạy ')+a.class_code))];
-  view.innerHTML=`<section class="card"><p class="big" style="font-size:var(--fs-title)">${esc(p.teacher_name||(c.admin?'Quản trị':'Giáo viên'))}</p><p class="muted">Tên đăng nhập: ${esc(user)}${p.teacher_code?' · Mã GV: '+esc(p.teacher_code):''}</p>${roles.length?'<p class="small">'+esc(roles.join(' · '))+'</p>':''}</section>
+  view.innerHTML=`<section class="card profile-head"><span class="avatar" aria-hidden="true">TP</span><div><p class="big" style="font-size:var(--fs-title)">${esc(p.teacher_name||(c.admin?'Quản trị':'Giáo viên'))}</p><p class="muted">Tên đăng nhập: ${esc(user)}${p.teacher_code?' · Mã GV: '+esc(p.teacher_code):''}</p>${roles.length?'<p class="small">'+esc(roles.join(' · '))+'</p>':''}</div></section>
   ${ops.length?`<section class="card"><h2>Đang lưu trên máy <span class="count">(${ops.length})</span></h2><ul class="list">${ops.slice(0,30).map(o=>`<li><span class="main"><b>${esc(KIND[o.kind]||o.kind)} · ${esc(o.lesson.class_code)} · Tiết ${esc(o.lesson.period_no)}</b><small>${esc(o.studentName||'')} ${esc(o.state==='blocked'?'Cần kiểm tra: '+(o.error||''):'Chờ gửi')}</small></span></li>`).join('')}</ul><button type="button" id="sendNow" class="btn block">Gửi lại ngay</button></section>`:''}
-  <section class="card"><h2>Ứng dụng của trường · cùng một tài khoản</h2><ul class="list"><li><span class="main"><b>TKB và lớp học</b><small>Đang dùng</small></span><span class="tag now">Đang dùng</span></li><li><span class="main"><b>Đánh giá viên chức</b><small>Đang chuẩn bị, sẽ mở bằng tài khoản này</small></span><span class="tag warn">Sắp có</span></li></ul></section>
+  <section class="card"><h2>Ứng dụng của trường</h2><ul class="list"><li><span class="main"><b>TKB và lớp học</b><small>Thời khóa biểu Trần Phú</small></span><span class="tag now">Đang dùng</span></li><li><span class="main"><b>Đánh giá viên chức</b><small>Chưa kết nối TP-KPI</small></span><span class="tag warn">Sắp có</span></li></ul></section>
   <section class="card"><h2>Cài đặt</h2>
    <label class="toggle"><span><b>Chữ lớn</b><br><small class="muted">Tăng cỡ chữ toàn ứng dụng</small></span><input type="checkbox" id="bigText" ${document.documentElement.classList.contains('chu-lon')?'checked':''}></label>
    <ul class="list"><li><a class="row-btn" href="#/doi-mat-khau"><span class="main"><b>Đổi mật khẩu</b></span>›</a></li>
    <li><button type="button" class="row-btn" id="install"><span class="main"><b>Cài ứng dụng lên màn hình chính</b></span>›</button></li>
-   <li><a class="row-btn" href="/giao-vien/huong-dan.html"><span class="main"><b>Hướng dẫn sử dụng</b></span>›</a></li>
+   <li><a class="row-btn" href="#/huong-dan"><span class="main"><b>Hướng dẫn sử dụng</b></span>›</a></li>
    <li><button type="button" class="row-btn" id="feedback"><span class="main"><b>Góp ý cho nhà trường</b></span>›</button></li>
-   <li><a class="row-btn" href="/giao-vien/"><span class="main"><b>Mở bản đầy đủ</b><small>Giao diện cũ, đủ mọi chức năng</small></span>›</a></li></ul></section>
+   <li><a class="row-btn" href="/giao-vien/cong-cu.html?page=${c.admin?'admin':'home'}"><span class="main"><b>Công cụ chuyên sâu</b><small>${c.admin?'Quản trị, phân công và báo cáo':'Dạy thay, mở tiết thủ công và ghi nhận ngoài tiết'}</small></span>›</a></li></ul></section>
   <button type="button" id="logout" class="btn danger block">Đăng xuất</button>
   <p class="author">Tác giả: Đặng Ánh Sáng · <a href="tel:0984956383">0984 956 383</a></p>`;
   view.onchange=e=>{if(e.target.id==='bigText')fontSize(e.target.checked);};
@@ -35,5 +35,24 @@
     try{await api.feedback(p.teacher_name||'Giáo viên',text);toast('Đã gửi góp ý. Cảm ơn bạn.');}catch(error){toast(api.plain(error),4000);}
    }
   };
+ }});
+})();
+
+(()=>{
+ const {register,setTop,esc,go}=window.V7;
+ register('huong-dan',{tab:'toi',render(view,params,c){
+  setTop({title:'Hướng dẫn sử dụng',back:()=>go('toi')});
+  const rows=[
+   ['Xem thời khóa biểu','tkb','Chọn Của tôi, Theo lớp hoặc GV khác. Chọn một ngày từ thứ Hai đến thứ Bảy.','Chạm vào tiết để xem chi tiết. Với lịch của mình, chọn Bài học để xem phân phối chương trình.'],
+   ...(!c.admin?[
+   ['Điểm danh và nhận xét','hom-nay','Trong Hôm nay, chọn Vào tiết. Chọn Vắng, Muộn hoặc Có phép rồi chạm tên học sinh. Chạm lại để bỏ chọn.','Đối chiếu số lượng rồi chọn Xong để xác nhận các em còn lại có mặt. Chuyển sang Nhận xét, kiểm tra bài đã dạy, lưu và kết thúc tiết.'],
+   ['Khi mất mạng','toi','Các thao tác trong tiết được giữ trên thiết bị và gửi khi có mạng. Vào Tôi để kiểm tra các mục chờ gửi.','Chờ đồng bộ xong trước khi đăng xuất, xóa dữ liệu trình duyệt hoặc chuyển thiết bị.']]:[
+   ['Cấp tài khoản','viec','Vào Việc, chọn Cấp, tìm giáo viên theo tên hoặc mã. Kiểm tra tên đăng nhập trước khi xác nhận.','Trao mật khẩu tạm trực tiếp cho giáo viên. Mật khẩu tạm hết hạn sau 24 giờ. Giáo viên cần đổi mật khẩu khi đăng nhập lần đầu.'],
+   ['Quản trị thời khóa biểu','viec','Chọn TKB và phân công. Nhập tệp Excel, kiểm tra kết quả và lưu bản nháp.','Kiểm tra lại ngày áp dụng và số TKB trước khi công bố. Nên dùng máy tính để đối chiếu bảng lớn.']]),
+   ['Quản lý lớp và chỗ ngồi','lop','Chọn lớp được phân công. Nếu có quyền quản lý, chọn Danh sách học sinh để tìm, thêm hoặc sửa thông tin.','Trong Xếp chỗ ngồi, chọn một học sinh rồi chọn chỗ trống hoặc một bạn khác. Chốt sơ đồ trước khi cài quy luật luân chuyển.'],
+   ['Báo cáo và liên hệ phụ huynh','lop','Chọn lớp rồi mở Báo cáo. Chọn tuần, tháng hoặc học kỳ và chạm tên học sinh để xem chi tiết.','Chọn Xuất để tải Excel, Word hoặc in và lưu PDF. Người có quyền có thể soạn tin riêng cho một phụ huynh. Kiểm tra người nhận trước khi gửi.'],
+   ['Cài đặt và tài khoản','toi','Trong Tôi, bật Chữ lớn để dễ đọc hoặc chọn Đổi mật khẩu.','Để thêm lối tắt trên điện thoại, chọn Cài ứng dụng lên màn hình chính.']
+  ];
+  view.innerHTML='<section class="card guide"><h2>Thời khóa biểu Trần Phú</h2>'+rows.map(([title,page,...steps],i)=>'<details '+(!i?'open':'')+'><summary>'+esc(title)+'</summary><ol>'+steps.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol><a class="btn block" href="#/'+page+'">Mở '+esc(({lop:'Lớp',viec:'Việc',toi:'Tôi',tkb:'TKB','hom-nay':'Hôm nay'})[page])+'</a></details>').join('')+'</section>';
  }});
 })();

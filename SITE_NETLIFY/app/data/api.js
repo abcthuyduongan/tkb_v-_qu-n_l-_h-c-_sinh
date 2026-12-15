@@ -122,9 +122,9 @@
   try{
    const [students,layout,seats]=await Promise.all([
     data(sb().from('v4_students').select('id,student_code,full_name,gender,active').eq('school_year',c.year).eq('class_code',lesson.class_code).order('full_name')),
-    data(sb().from('v4_layouts').select('desk_counts,is_confirmed,updated_at').eq('school_year',c.year).eq('class_code',lesson.class_code).maybeSingle()),
+    data(sb().from('v4_layouts').select('desk_counts,is_confirmed,updated_at,rotation_config').eq('school_year',c.year).eq('class_code',lesson.class_code).maybeSingle()),
     data(sb().from('v4_seats').select('group_no,desk_no,seat_no,student_id').eq('school_year',c.year).eq('class_code',lesson.class_code))]);
-   const value={students,layout:layout?.desk_counts||[4,4,4,4],confirmed:layout?.is_confirmed===true,seats};
+   const value={students,rotation:layout?.rotation_config,layout:layout?.desk_counts||[4,4,4,4],confirmed:layout?.is_confirmed===true,seats};
    try{await off()?.cachePut(key,value);}catch{}
    return value;
   }catch(error){const saved=await off()?.cacheGet(key).catch(()=>null);if(saved&&off()?.retryable(error))return saved;throw error;}
