@@ -1,4 +1,4 @@
-const CACHE='tranphu-shell-v102-compact';
+const CACHE='tranphu-shell-v106-v7';
 const WORKSPACE_ASSETS=['/assets/seating-workspace.js?v=98','/assets/seating-workspace.css?v=98','/assets/report-workspace.css?v=98'];
 const EXTRA='/assets/responsive.css?v=45';
 const SHELL=['/','/index.html','/assets/styles.css?v=67','/assets/upgrade.css?v=1','/assets/app.js?v=92','/vendor/supabase.js','/assets/auth.js?v=92','/assets/tkb-config.js','/assets/tkb-integration.js?v=71','/assets/data-store.js?v=92','/assets/school-calendar.js?v=45','/assets/ppct-model.js','/assets/pdf-qr.js','/vendor/qrcode.js','/assets/icon.svg','/assets/icon-192.png','/assets/icon-512.png','/assets/apple-touch-icon.png','/manifest.webmanifest'];
@@ -7,15 +7,17 @@ SHELL.push('/assets/password-visibility.css?v=90','/assets/password-visibility.j
 SHELL.push('/assets/seating-rotation.js?v=91','/assets/seating-rotation.css?v=91');
 SHELL.push('/assets/students/student-face-boy.webp','/assets/students/student-face-girl.webp');
 SHELL.push('/assets/timetable-admin.css?v=71','/assets/student-management.js?v=70','/assets/student-management.css?v=70','/assets/classroom-scene.css?v=98','/assets/teacher-lesson-plan.js?v=62','/assets/lesson-review.css?v=79','/assets/lesson-review.js?v=95');
-SHELL.push('/assets/teacher-identity.js?v=67','/assets/teacher-accounts.css?v=61','/assets/teacher-accounts.js?v=93','/assets/demo-snapshot.js?v=54','/assets/report-jobs.js?v=76','/assets/report-worker.js?v=76','/assets/portal-tokens.css?v=75','/assets/lazy-assets.js?v=54','/assets/school-year.js?v=54','/assets/class-review-grid.css?v=61','/assets/class-review-grid.js?v=61','/assets/portal-context.js?v=99','/assets/auto-lesson.js?v=92','/assets/portal-dialogs.css?v=61','/assets/portal-dialogs.js?v=87','/assets/portal-responsive.css?v=75','/assets/class-report-export.js?v=76','/assets/class-reports.js?v=98','/assets/portal-timetable.css?v=102','/assets/portal-timetable.js?v=102','/assets/portal-header.css?v=86',EXTRA,'/giao-vien/v4.js?v=99','/giao-vien/v4.css?v=48','/giao-vien/reference.css?v=75','/tra-cuu/','/assets/embedded-view.js');
+SHELL.push('/assets/teacher-identity.js?v=67','/assets/teacher-accounts.css?v=61','/assets/teacher-accounts.js?v=103','/assets/demo-snapshot.js?v=54','/assets/report-jobs.js?v=76','/assets/report-worker.js?v=76','/assets/portal-tokens.css?v=75','/assets/lazy-assets.js?v=54','/assets/school-year.js?v=54','/assets/class-review-grid.css?v=61','/assets/class-review-grid.js?v=61','/assets/portal-context.js?v=99','/assets/auto-lesson.js?v=92','/assets/portal-dialogs.css?v=61','/assets/portal-dialogs.js?v=87','/assets/portal-responsive.css?v=75','/assets/class-report-export.js?v=76','/assets/class-reports.js?v=98','/assets/portal-timetable.css?v=102','/assets/portal-timetable.js?v=103','/assets/portal-header.css?v=86',EXTRA,'/giao-vien/v4.js?v=99','/giao-vien/v4.css?v=48','/giao-vien/reference.css?v=75','/tra-cuu/','/assets/embedded-view.js');
 SHELL.push('/assets/offline-runtime.js?v=95','/assets/offline-runtime.css?v=92');
 SHELL.push('/assets/admin-workspace.css?v=93','/assets/admin-workspace.js?v=93');
 SHELL.push('/assets/portal-features.js?v=98');
-SHELL.push('/assets/lesson-grid.js?v=101','/assets/lesson-grid.css?v=101','/assets/ui-balance.js?v=99','/assets/ui-balance.css?v=102','/assets/home-today.js?v=99','/assets/week-card.js?v=99','/assets/tkb-screen.css?v=100');
+SHELL.push('/assets/lesson-grid.js?v=104','/assets/lesson-grid.css?v=101','/assets/ui-balance.js?v=99','/assets/ui-balance.css?v=102','/assets/home-today.js?v=99','/assets/week-card.js?v=99','/assets/tkb-screen.css?v=100');
 SHELL.push('/assets/teacher-review.js?v=95','/assets/teacher-review.css?v=95','/assets/observation-corrections.js?v=95','/assets/personal-ppct.js?v=97','/assets/personal-reports.js?v=98','/assets/personal-reports.css?v=98','/assets/report-scope.js?v=98','/assets/homeroom-evidence.js?v=98');
+// Bản 7: giao diện điện thoại mới ở /app/, chạy song song bản cũ.
+SHELL.push('/app/','/app/core/tokens.css?v=2','/app/core/app.css?v=2','/app/core/shell.js?v=2','/app/data/api.js?v=2','/app/screens/dang-nhap.js?v=2','/app/screens/hom-nay.js?v=2','/app/screens/trong-tiet.js?v=2','/app/screens/tkb.js?v=2','/app/screens/lop.js?v=2','/app/screens/toi.js?v=2','/app/screens/viec.js?v=2','/app/screens/xep-cho.js?v=2','/app/screens/bao-cao.js?v=2');
 // Only application files enter Cache Storage. Private records use the account outbox, never HTTP caching.
 const owned=name=>/^(tranphu-shell-|tkb-shell-v)/.test(name);
-const staticPath=p=>/^\/(?:assets|giao-vien|vendor)\/[a-zA-Z0-9_.\/-]+\.(?:js|css|svg|png|webp|ico|woff2?)$/.test(p);
+const staticPath=p=>/^\/(?:assets|giao-vien|vendor|app)\/[a-zA-Z0-9_.\/-]+\.(?:js|css|svg|png|webp|ico|woff2?)$/.test(p);
 const usable=(key,response)=>response.ok&&(/\.js(?:\?|$)/.test(key)?/(?:java|ecma)script/i.test(response.headers.get('content-type')||''):/\.css(?:\?|$)/.test(key)?/text\/css/i.test(response.headers.get('content-type')||''):true);
 async function network(input){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);try{const response=await fetch(input,{cache:'no-store',signal:controller.signal}),body=await response.arrayBuffer(),headers=new Headers(response.headers);headers.delete('content-encoding');headers.delete('content-length');return new Response([204,205,304].includes(response.status)?null:body,{status:response.status,statusText:response.statusText,headers});}finally{clearTimeout(timer);}}
 async function cached(key){const active=await caches.open(CACHE),found=await active.match(key);if(found)return found;for(const name of (await caches.keys()).filter(n=>owned(n)&&n!==CACHE).reverse()){const response=await(await caches.open(name)).match(key);if(response)return response;}}
@@ -54,7 +56,7 @@ async function refreshDocument(request,key){
 }
 self.addEventListener('fetch',event=>{
  if(event.request.method!=='GET')return;const url=new URL(event.request.url);if(url.origin!==self.location.origin)return;
- const key=['/','/index.html','/giao-vien','/giao-vien/','/giao-vien/index.html'].includes(url.pathname)?'/':['/tra-cuu','/tra-cuu/','/tra-cuu/index.html'].includes(url.pathname)?'/tra-cuu/':url.pathname+url.search;
+ const key=['/','/index.html','/giao-vien','/giao-vien/','/giao-vien/index.html'].includes(url.pathname)?'/':['/tra-cuu','/tra-cuu/','/tra-cuu/index.html'].includes(url.pathname)?'/tra-cuu/':['/app','/app/','/app/index.html'].includes(url.pathname)?'/app/':url.pathname+url.search;
  const document=SHELL.includes(key)&&!staticPath(url.pathname),asset=staticPath(url.pathname);
  if(!document&&!asset)return;
  if(document){event.respondWith((async()=>{const previous=await cached(key);const fresh=refreshDocument(event.request,key);if(previous){event.waitUntil(fresh.catch(()=>{}));return previous;}try{return await fresh;}catch{return Response.error();}})());return;}

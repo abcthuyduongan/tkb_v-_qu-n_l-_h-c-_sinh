@@ -2,7 +2,11 @@ import '../../SITE_NETLIFY/assets/teacher-identity.js';
 
 const response=(status,data)=>({statusCode:status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'},body:JSON.stringify(data)});
 const failure=(status,message,code,missing)=>Object.assign(new Error(message),{status,...(code?{safeCode:code}:{}),...(missing?{missing}: {})});
-const password=name=>(String(name||'giaovien').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,122)||'giaovien')+'123456';
+// Mật khẩu tạm: 10 ký tự ngẫu nhiên, bỏ ký tự dễ nhầm (0/O, 1/l/I), dùng một lần, hết hạn sau 24 giờ.
+const TEMP_ALPHABET='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',TEMP_TTL_MS=24*60*60*1000;
+export const password=()=>{const bytes=new Uint32Array(10);globalThis.crypto.getRandomValues(bytes);let out='';for(const b of bytes)out+=TEMP_ALPHABET[b%TEMP_ALPHABET.length];return out;};
+const tempExpiry=()=>new Date(Date.now()+TEMP_TTL_MS).toISOString();
+export const tempExpired=meta=>!!(meta?.force_password_change&&meta?.temp_password_expires_at&&Date.parse(meta.temp_password_expires_at)<=Date.now());
 const limits=new Map();
 export function createHandler({fetchImpl=fetch,config=process.env}={}){
  return async event=>{
@@ -51,8 +55,9 @@ export function createHandler({fetchImpl=fetch,config=process.env}={}){
     try{
      // Validate service access before changing the password, so missing privileges do not create a partial reset.
      const latest=await request('/auth/v1/admin/users/'+encodeURIComponent(user.id),{service:true});
+     if(tempExpired((latest.user||latest).app_metadata))throw failure(410,'Mật khẩu tạm đã hết hạn. Báo quản trị cấp lại mật khẩu tạm mới.','TEMP_PASSWORD_EXPIRED');
      await request('/auth/v1/user',{method:'PUT',bearer:fresh.access_token,body:{password:input.new_password,current_password:input.current_password}});
-     await request('/auth/v1/admin/users/'+encodeURIComponent(user.id),{method:'PUT',service:true,body:{app_metadata:{...(latest.user||latest).app_metadata,force_password_change:false}}});
+     await request('/auth/v1/admin/users/'+encodeURIComponent(user.id),{method:'PUT',service:true,body:{app_metadata:{...(latest.user||latest).app_metadata,force_password_change:false,temp_password_expires_at:null}}});
      const logged=await audit('password_changed',user.id);
      return response(200,{ok:true,email:user.email,audit_recorded:logged});
     }finally{await request('/auth/v1/logout?scope=local',{method:'POST',bearer:fresh.access_token}).catch(()=>{});}
@@ -71,24 +76,24 @@ export function createHandler({fetchImpl=fetch,config=process.env}={}){
     if(!candidate)throw failure(409,'Mã giáo viên chưa đối chiếu được với TKB/PCCM. Kiểm tra phân công trước khi cấp tài khoản.');
     const directory=await rpc('v4_teacher_directory',{y:input.year});
     if(directory.some(t=>t.teacher_code===candidate.teacher_code||t.username?.toLowerCase()===username))throw failure(409,'Tài khoản đã có trong danh sách. Dùng chức năng cấp lại mật khẩu nếu cần.');
-    const temporary=password(candidate.teacher_name);
-    const created=await request('/auth/v1/admin/users',{method:'POST',service:true,body:{email,password:temporary,email_confirm:true,app_metadata:{force_password_change:true},user_metadata:{name:candidate.teacher_name}}});
+    const temporary=password(),expiresAt=tempExpiry();
+    const created=await request('/auth/v1/admin/users',{method:'POST',service:true,body:{email,password:temporary,email_confirm:true,app_metadata:{force_password_change:true,temp_password_expires_at:expiresAt},user_metadata:{name:candidate.teacher_name}}});
     createdId=(created.user||created).id;if(!createdId)throw failure(502,'Chưa xác nhận được tài khoản vừa tạo.');
     await rpc('v4_admin_link_teacher',{em:email,code:candidate.teacher_code,fullname:candidate.teacher_name});
     await rpc('v4_register_teacher_login',{target:createdId,login_name:username});
     if(input.school_viewer===true)await rpc('v4_set_school_report_role',{target:createdId,enabled:true,expected:false});
     const logged=await audit('account_created',createdId);createdId=null;
-    return response(201,{ok:true,username,teacher_code:candidate.teacher_code,teacher_name:candidate.teacher_name,temporary_password:temporary,force_password_change:true,school_viewer:input.school_viewer===true,audit_recorded:logged});
+    return response(201,{ok:true,username,teacher_code:candidate.teacher_code,teacher_name:candidate.teacher_name,temporary_password:temporary,temporary_password_expires_at:expiresAt,force_password_change:true,school_viewer:input.school_viewer===true,audit_recorded:logged});
    }
    const directory=await rpc('v4_teacher_directory',{y:input.year});
    const target=directory.find(t=>t.user_id===input.user_id);
    if(!target)throw failure(404,'Không có tài khoản giáo viên trong danh sách.');
    if(target.user_id===user.id)throw failure(400,'Dùng mục tự đổi mật khẩu cho tài khoản của bạn.');
    const currentData=await request('/auth/v1/admin/users/'+encodeURIComponent(target.user_id),{service:true}),current=currentData.user||currentData;
-   const temporary=password(target.teacher_name);
-   await request('/auth/v1/admin/users/'+encodeURIComponent(target.user_id),{method:'PUT',service:true,body:{password:temporary,app_metadata:{...current.app_metadata,force_password_change:true}}});
+   const temporary=password(),expiresAt=tempExpiry();
+   await request('/auth/v1/admin/users/'+encodeURIComponent(target.user_id),{method:'PUT',service:true,body:{password:temporary,app_metadata:{...current.app_metadata,force_password_change:true,temp_password_expires_at:expiresAt}}});
    const logged=await audit('password_reset',target.user_id);
-   return response(200,{ok:true,username:target.username||current.email,teacher_name:target.teacher_name,teacher_code:target.teacher_code,temporary_password:temporary,force_password_change:true,audit_recorded:logged});
+   return response(200,{ok:true,username:target.username||current.email,teacher_name:target.teacher_name,teacher_code:target.teacher_code,temporary_password:temporary,temporary_password_expires_at:expiresAt,force_password_change:true,audit_recorded:logged});
   }catch(error){
    if(createdId&&adminToken&&settings){try{await fetchImpl(settings.url+'/auth/v1/admin/users/'+encodeURIComponent(createdId),{method:'DELETE',headers:{apikey:settings.service,Authorization:'Bearer '+settings.service},signal:AbortSignal.timeout(12000)});}catch{/* The new unlinked identity remains visible to the Auth administrator for reconciliation. */}}
    return response(error.status||503,{message:error.status?error.message:'Dịch vụ tài khoản chưa phản hồi. Kiểm tra danh sách trước khi thử lại.',...(error.safeCode?{code:error.safeCode}:{}),...(error.missing?{missing:error.missing}: {})});

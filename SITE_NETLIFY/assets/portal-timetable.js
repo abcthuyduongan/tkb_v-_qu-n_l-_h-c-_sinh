@@ -14,7 +14,7 @@
   if(target===frame){markToday(doc);mineByDefault(doc);try{doc.documentElement.classList.toggle('portal-compact',localStorage.getItem('tranphu-compact-menus')!=='off');}catch{}}
   if(target===frame){share.disabled=!doc.getElementById('shareBtn');print.disabled=!doc.getElementById('printBtn');}
  }
- // Giáo viên mở TKB lần đầu trong phiên: mặc định "TKB giáo viên" của chính mình, xem theo Bài học (PPCT).
+ // Giáo viên mở TKB lần đầu trong phiên: mặc định "TKB giáo viên" của chính mình, xem theo Môn học (bản 7, 15/12/2026). Bài học (PPCT) do giáo viên tự chọn.
  // Chỉ chọn qua các ô chọn sẵn có của TKB gốc; người dùng đổi lại thì giữ lựa chọn đó.
  function mineByDefault(doc){
   const store=k=>{try{return sessionStorage.getItem(k);}catch{return '1';}},legacy=(()=>{try{return localStorage.getItem('tranphu-compact-menus')==='off';}catch{return false;}})();
@@ -24,8 +24,7 @@
   try{sessionStorage.setItem('tranphu-tkb-mine','1');}catch{}
   const norm=v=>String(v||'').normalize('NFC').toLowerCase().replace(/\s+/g,' ').trim();
   view.value='teacher';view.dispatchEvent(new Event('change',{bubbles:true}));
-  setTimeout(()=>{const opt=[...entity.options].find(o=>norm(o.textContent)===norm(name));if(opt){entity.value=opt.value;entity.dispatchEvent(new Event('change',{bubbles:true}));}
-   const lesson=doc.getElementById('lessonMode');if(lesson&&lesson.getAttribute('aria-pressed')!=='true'&&!lesson.closest('[hidden]'))lesson.click();},60);
+  setTimeout(()=>{const opt=[...entity.options].find(o=>norm(o.textContent)===norm(name));if(opt){entity.value=opt.value;entity.dispatchEvent(new Event('change',{bubbles:true}));}},60);
  }
  // Làm nổi bật ngày hôm nay trong TKB (chỉ thêm lớp CSS, không đổi dữ liệu TKB) và đưa thẻ hôm nay vào tầm nhìn trên điện thoại.
  const marked=new WeakSet();

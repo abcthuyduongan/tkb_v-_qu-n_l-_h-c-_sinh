@@ -1,0 +1,80 @@
+/* Bản 7 — vỏ ứng dụng: định tuyến, thanh dưới, dải mất mạng, chữ lớn, thông báo. */
+(()=>{'use strict';
+ const $=id=>document.getElementById(id),api=()=>window.V7Api;
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const VERSION='2';
+ const FILES={'dang-nhap':'dang-nhap','doi-mat-khau':'dang-nhap','hom-nay':'hom-nay','tiet':'trong-tiet','tkb':'tkb','lop':'lop','toi':'toi','viec':'viec','xep-cho':'xep-cho','bao-cao':'bao-cao'};
+ const screens={},loading=new Map();
+ const ICONS={
+  'hom-nay':'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  viec:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
+  tkb:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 13h3M8 17h3M14 13h3"/>',
+  lop:'<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>',
+  toi:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'};
+ const TEACHER_TABS=[['hom-nay','Hôm nay'],['tkb','TKB'],['lop','Lớp'],['toi','Tôi']];
+ const ADMIN_TABS=[['viec','Việc'],['tkb','TKB'],['lop','Toàn trường'],['toi','Tôi']];
+
+ function route(){const raw=location.hash.replace(/^#\/?/,'')||'';const [name,query='']=raw.split('?');return {name:name||'',params:Object.fromEntries(new URLSearchParams(query))};}
+ function go(name,params){const q=params?new URLSearchParams(params).toString():'';const next='#/'+name+(q?'?'+q:'');if(location.hash===next)render();else location.hash=next;}
+ function load(name){
+  const file=FILES[name];if(!file)return Promise.reject(Error('Không có màn này.'));
+  if(screens[name])return Promise.resolve(screens[name]);
+  if(!loading.has(file))loading.set(file,new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/app/screens/'+file+'.js?v='+VERSION;s.onload=resolve;s.onerror=()=>{loading.delete(file);reject(Error('Chưa tải được màn hình. Kiểm tra mạng rồi thử lại.'));};document.head.append(s);}));
+  return loading.get(file).then(()=>{if(!screens[name])throw Error('Màn hình chưa sẵn sàng.');return screens[name];});
+ }
+ function toast(text,ms=2600){const t=$('toast');t.textContent=text;t.classList.add('on');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('on'),ms);}
+ function sheet({title,body='',actions=[]}){
+  return new Promise(resolve=>{
+   const back=document.createElement('div');back.className='sheet-back';back.innerHTML='<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><h2 id="sheetTitle">'+esc(title)+'</h2><div class="sheet-body">'+body+'</div><div class="actions"></div></div>';
+   const box=back.querySelector('.actions'),close=value=>{back.remove();document.removeEventListener('keydown',onKey);resolve(value);};
+   const onKey=e=>{if(e.key==='Escape')close(null);};
+   for(const a of [...actions,{label:'Đóng',value:null,kind:'ghost'}]){const b=document.createElement(a.href?'a':'button');if(a.href)b.href=a.href;else b.type='button';b.className='btn block '+(a.kind||'');b.textContent=a.label;if(a.disabled)b.setAttribute('disabled','');b.onclick=()=>close(a.value);box.append(b);}
+   back.addEventListener('click',e=>{if(e.target===back)close(null);});document.addEventListener('keydown',onKey);
+   document.body.append(back);box.querySelector('button,a')?.focus();
+  });
+ }
+ function setTop({title='',sub='',back=null,right=''}){
+  $('top').hidden=false;$('title').innerHTML=esc(title)+(sub?'<span class="sub">'+esc(sub)+'</span>':'');
+  const b=$('back');b.hidden=!back;b.onclick=back?()=>(typeof back==='function'?back():go(back)):null;$('topRight').innerHTML=right;
+ }
+ function tabs(ctx,active){
+  const nav=$('tabs'),list=ctx?.admin?ADMIN_TABS:TEACHER_TABS;
+  nav.innerHTML=list.map(([id,label])=>'<a href="#/'+id+'" data-tab="'+id+'"'+(id===active?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[id]+'</svg><span>'+label+'</span></a>').join('');
+ }
+ function band(){
+  const O=window.TranPhuOffline,show=navigator.onLine===false||api()?.ctx()?.offline;
+  $('offlineBand').hidden=!show;
+  if(O&&!$('offlineBand').hidden)$('offlineBand').textContent='Đang mất mạng · thao tác được lưu tạm';
+ }
+ function fontSize(on){if(on===undefined){try{on=localStorage.getItem('v7-chu-lon')==='1';}catch{on=false;}}else try{localStorage.setItem('v7-chu-lon',on?'1':'0');}catch{}document.documentElement.classList.toggle('chu-lon',!!on);return !!on;}
+ function errorView(view,error,retry){view.innerHTML='<div class="card empty-state"><p>'+esc(api().plain(error))+'</p><button type="button" class="btn" id="retry">Thử lại</button></div>';$('retry').onclick=retry||render;}
+
+ let generation=0;
+ async function render(){
+  const id=++generation,{name,params}=route(),view=$('view');
+  try{
+   const user=await api().session();if(id!==generation)return;
+   if(!user){if(!['dang-nhap'].includes(name))return go('dang-nhap');}
+   else if(user.app_metadata?.force_password_change&&name!=='doi-mat-khau')return go('doi-mat-khau',{bat_buoc:'1'});
+   else if(name==='dang-nhap'||!name)return go('hom-nay');
+   let ctx=null;
+   if(user&&name!=='doi-mat-khau'){
+    ctx=await api().boot(user);if(id!==generation)return;
+    if(ctx.admin&&name==='hom-nay')return go('viec');
+   }
+   const screen=await load(name);if(id!==generation)return;
+   document.body.classList.toggle('full',!!screen.full);document.body.classList.toggle('no-auth',!user);
+   $('tabs').hidden=!user||!!screen.full||name==='doi-mat-khau';if(user&&ctx)tabs(ctx,screen.tab||name);
+   if(!user||name==='doi-mat-khau')$('top').hidden=true;
+   band();view.onclick=view.oninput=view.onchange=null;view.focus({preventScroll:true});window.scrollTo(0,0);
+   await screen.render(view,params,ctx,{isCurrent:()=>id===generation});
+  }catch(error){if(id===generation){$('top').hidden=true;errorView(view,error);}}
+ }
+ window.V7={screens,go,render,toast,sheet,setTop,esc,fontSize,band,errorView,register:(name,screen)=>{screens[name]=screen;}};
+ fontSize();
+ window.addEventListener('hashchange',render);
+ window.addEventListener('online',band);window.addEventListener('offline',band);
+ window.addEventListener('tranphu:outbox-changed',band);
+ if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
+ render();
+})();

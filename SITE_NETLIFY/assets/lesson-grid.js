@@ -66,7 +66,7 @@ function roomHtml(snap,names,width){
  pagerHtml=pager;return `<div class="lg-back" aria-hidden="true">Cuối lớp</div><div class="lg-groups" style="--lg-cols:${shown.length}">${cols}</div>`;
 }
 
-const RATINGS=[['positive','Tích cực'],['adequate','Đạt'],['reminder','Nhắc nhở'],['support','Hỗ trợ']];
+const RATINGS=[['positive','Rất tốt'],['adequate','Tốt'],['reminder','Bình thường'],['support','Cần chú ý']];
 function reviewState(){
  const panel=$('lessonReviewPanel'),radios=[...document.querySelectorAll('[name="quickLessonRating"]')];
  return {available:!!panel&&!panel.hidden&&radios.length>0,value:radios.find(r=>r.checked)?.value||'',disabled:!radios.length||radios.every(r=>r.disabled),state:$('lessonReviewState')?.textContent.trim()||'',msg:$('lessonReviewMessage')?.textContent.trim()||''};
@@ -75,7 +75,7 @@ function lessonReviewHtml(){
  const r=reviewState();
  if(!r.available)return `<div class="lg-sec"><div class="lg-sec-h">Đánh giá chung tiết học</div><p class="lg-note">Mở khi có tiết học trong ngày.</p></div>`;
  return `<div class="lg-sec"><div class="lg-sec-h">Đánh giá chung tiết học <span class="lg-badge ${r.state==='Đã xác nhận'?'ok':''}">${esc(r.state||'Chưa xác nhận')}</span></div>
- <div class="lg-grid2">${RATINGS.map(([k,l])=>`<button type="button" class="lg-btn r-${k}" data-lg-rate="${k}" title="${{positive:'Học tập tích cực',adequate:'Cơ bản đạt yêu cầu',reminder:'Cần nhắc nhở',support:'Cần hỗ trợ thêm'}[k]}" aria-pressed="${r.value===k}" ${r.disabled?'disabled':''}>${l}</button>`).join('')}</div>
+ <div class="lg-grid2">${RATINGS.map(([k,l])=>`<button type="button" class="lg-btn r-${k}" data-lg-rate="${k}" title="${{positive:'Rất tốt',adequate:'Tốt',reminder:'Bình thường',support:'Cần chú ý'}[k]}" aria-pressed="${r.value===k}" ${r.disabled?'disabled':''}>${l}</button>`).join('')}</div>
  <button type="button" class="lg-btn lg-ghost" data-lg-review>Ghi thêm nhận định</button></div>`;
 }
 // Bài PPCT của tiết: kế hoạch đã công bố + giáo viên xác nhận "Đã dạy bài này" (module41).

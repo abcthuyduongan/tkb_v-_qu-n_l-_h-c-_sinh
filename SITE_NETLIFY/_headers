@@ -12,3 +12,6 @@
   X-Robots-Tag: noindex, nofollow
 /admin*
   X-Robots-Tag: noindex, nofollow
+/app/*
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow

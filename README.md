@@ -1,4 +1,10 @@
-# Trần Phú — 6.7.0/cache98 (29/10/2026)
+# Trần Phú — bản 7 (15/12/2026)
+
+Bản 7 thêm giao diện điện thoại mới tại `/app/` (Hôm nay · TKB · Lớp · Tôi; quản trị: Việc · TKB · Toàn trường · Tôi), chạy song song bản cũ ở `/` và `/giao-vien/`, dùng chung tài khoản và dữ liệu. Có điểm danh/nhận xét trong tiết (lưu tạm khi mất mạng), "Đã dạy bài này", xếp chỗ, báo cáo lớp (Excel), cấp tài khoản trên điện thoại. Mật khẩu tạm 10 ký tự ngẫu nhiên, hết hạn sau 24 giờ. Nhãn nhận định tiết: Rất tốt / Tốt / Bình thường / Cần chú ý.
+
+**SQL:** sau SQL17 chạy **18_NHAN_NHAN_DINH_TIET_BAN7.sql** rồi **03** (kiểm `nhan_ban7_installed=true`). Chạy SQL18 trước khi deploy mã. Không có bảng mới.
+
+## Cache98 (29/10/2026)
 
 Cache98: mở rộng sơ đồ xếp chỗ, tìm học sinh, chọn trực tiếp để gán/chuyển/đổi hai học sinh và hoàn tác thao tác cuối hợp lệ; lưu máy chủ nguyên tử và chống gửi lặp. GVCN đúng lớp/admin giữ quyền hiện hành. Tổng quan đưa việc cần làm trước biểu đồ; Báo cáo có khung lọc gọn, menu xuất đúng quyền, GVCN có Tổng quan/Học sinh/Tiết-Môn/Nhật ký. Cần SQL16/module40 sau SQL15/module39 cho thao tác ghế mới; thiếu cập nhật thì sơ đồ chỉ xem và nêu cần cập nhật. Chi tiết kết quả và giới hạn trong báo cáo thực hiện đi kèm. Chưa SQL/push/deploy thật.
 

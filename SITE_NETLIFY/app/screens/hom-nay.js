@@ -1,0 +1,43 @@
+/* Bản 7 — Hôm nay: tiết đang dạy/tiếp theo, các tiết còn lại, việc cần làm. */
+(()=>{'use strict';
+ const {esc,setTop,go}=window.V7,api=window.V7Api;
+ let timer=0;
+ const lessonLink=s=>'#/tiet?'+new URLSearchParams({c:s.class_code,p:s.period_no,s:s.subject,d:s.lesson_date}).toString();
+ window.V7.register('hom-nay',{tab:'hom-nay',async render(view,params,c,{isCurrent}){
+  clearInterval(timer);
+  const date=api.today(),title=api.weekday(date).replace(/^./,x=>x.toUpperCase())+', '+api.dm(date);
+  setTop({title:'Hôm nay',sub:title+(c.profile?.teacher_name?' · '+c.profile.teacher_name:'')});
+  view.innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+  const plan=api.plan(c),now=api.nowMinutes();
+  let sessions=[],alerts=[],problem='';
+  try{
+   [sessions,alerts]=await Promise.all([api.todaySessions(c),Promise.all(api.homeroom(c).map(async cls=>({cls,rows:await api.openAlerts(c,cls)})))]);
+  }catch(error){problem=api.plain(error);}
+  if(!isCurrent())return;
+  const opened=new Map(sessions.map(s=>[s.class_code+'|'+s.period_no,s]));
+  const slots=plan.slots||[];
+  const current=plan.current,next=!current&&plan.next?.lesson_date===date?plan.next:null,focus=current||next;
+  let hero;
+  if(focus){
+   const left=current?Math.max(0,focus.end-now):Math.max(0,focus.start-now);
+   hero=`<section class="card" aria-label="${current?'Đang dạy':'Tiết tiếp theo'}"><p class="eyebrow">${current?'Đang dạy · còn '+left+' phút':'Tiết tiếp theo · sau '+left+' phút'}</p>
+   <p class="big">Tiết ${esc(focus.period_no)} · ${esc(focus.class_code)} · ${esc(focus.subject)}</p><p class="muted">${esc(focus.start_time)}–${esc(focus.end_time)}</p>
+   <a id="enterLesson" class="btn primary block" href="${lessonLink(focus)}">Vào tiết</a></section>`;
+  }else{
+   const msg=plan.state==='completed'?'Hôm nay đã xong. Bạn đã hết tiết dạy '+plan.shiftLabel+'.':plan.state==='no-today'?'Hôm nay bạn không có tiết.':plan.state==='unlinked'?'Tài khoản chưa được liên kết với giáo viên trong TKB. Báo quản trị kiểm tra.':plan.message||plan.title;
+   const later=plan.next?`<p class="muted">Tiết gần nhất: ${esc(api.weekday(plan.next.lesson_date))} ${esc(api.dm(plan.next.lesson_date))} · Tiết ${esc(plan.next.period_no)} · ${esc(plan.next.class_code)} · ${esc(plan.next.subject)}</p>`:'';
+   hero=`<section class="card"><p class="big" style="font-size:var(--fs-title)">${esc(msg)}</p>${later}</section>`;
+  }
+  const rest=slots.filter(s=>s!==focus&&!(focus&&s.period_no===focus.period_no&&s.class_code===focus.class_code));
+  const list=rest.length?`<section class="card"><h2>Các tiết khác hôm nay</h2><ul class="list">${rest.map(s=>{const done=s.end<=now,label=done?'Đã qua':'Sắp tới';return `<li class="${done?'dim':''}"><span class="p">T${esc(s.period_no)}</span><span class="main"><b>${esc(s.class_code)} · ${esc(s.subject)}</b><small>${esc(s.start_time)}–${esc(s.end_time)} · ${label}</small></span><a class="btn small" href="${lessonLink(s)}">Vào</a></li>`;}).join('')}</ul></section>`:'';
+  const todo=[];
+  for(const s of slots){if(s.end>now)continue;const row=opened.get(s.class_code+'|'+s.period_no);if(!row)todo.push({text:'Tiết '+s.period_no+' · '+s.class_code+' chưa điểm danh',href:lessonLink(s),label:'Mở'});else if(!row.attendance&&!row.ended_at)todo.push({text:'Tiết '+s.period_no+' · '+s.class_code+' chưa xác nhận điểm danh',href:lessonLink(s),label:'Mở'});}
+  for(const a of alerts)if(a.rows.length)todo.push({text:'Lớp '+a.cls+': '+a.rows.length+' lượt cần quan tâm',href:'#/lop?c='+encodeURIComponent(a.cls),label:'Xem'});
+  const pend=(await api.pendingOps()).filter(o=>o.userId===c.user.id);
+  if(pend.length)todo.push({text:pend.length+' thao tác đang lưu trên máy, chờ gửi'+(pend.some(o=>o.state==='blocked')?' (có bản cần kiểm tra)':''),href:'#/toi',label:'Xem'});
+  if(!isCurrent())return;
+  const todoHtml=todo.length?`<section class="card"><h2>Cần làm <span class="count">(${todo.length})</span></h2><ul class="list">${todo.map(t=>`<li><span class="main"><b>${esc(t.text)}</b></span><a class="btn small" href="${t.href}">${esc(t.label)}</a></li>`).join('')}</ul></section>`:'';
+  view.innerHTML=(problem?`<div class="card note" role="status">${esc(problem)}</div>`:'')+`<div class="home-grid"><div>${hero}${list}</div><div>${todoHtml}</div></div>`;
+  timer=setInterval(()=>{if(!document.hidden&&location.hash.startsWith('#/hom-nay'))window.V7.render();else clearInterval(timer);},60000);
+ }});
+})();

@@ -81,4 +81,6 @@ SELECT r.rolname,c.relrowsecurity AS rls_enabled,
  has_table_privilege(r.oid,c.oid,'DELETE') AS direct_delete_must_be_false
 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace CROSS JOIN pg_roles r
 WHERE n.nspname='public' AND c.relname='v4_seating_actions' AND r.rolname IN ('anon','authenticated');
+-- Ban 7 (SQL18): phai la true sau khi chay18.
+SELECT coalesce(position('Rất tốt' in pg_get_functiondef(to_regprocedure('public.v4_save_quick_review(uuid,text,text,timestamptz)')))>0,false) AS nhan_ban7_installed;
 -- SQL Editor khong dai dien JWT giao vien. Sau day van can test dang nhap/phan quyen that.

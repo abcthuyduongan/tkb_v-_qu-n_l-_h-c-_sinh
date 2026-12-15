@@ -1,0 +1,10 @@
+/* Bản 7 — biến dùng chung. Mọi màn chỉ dùng các biến này; không dùng cờ ưu tiên. */
+:root{
+ --blue:#0B57C4;--blue-soft:#E7F0FC;--ink:#14213D;--muted:#5B6577;--bg:#F4F6FA;--card:#FFFFFF;--line:#E3E8EF;
+ --absent:#B42318;--absent-bg:#FDE8E6;--late:#8A5A00;--late-bg:#FFF1D6;--excused:#5B3FB5;--excused-bg:#EEE9FB;--good:#17704A;--good-bg:#E5F2EB;
+ --danger:#B42318;
+ --fs-body:16px;--fs-small:14px;--fs-tiny:13px;--fs-title:20px;--fs-big:24px;--fs-btn:18px;
+ --r-card:16px;--r-btn:12px;--top-h:56px;--tabs-h:72px;--band-h:40px;
+ --font:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif;
+}
+html.chu-lon{--fs-body:18px;--fs-small:16px;--fs-tiny:15px;--fs-title:22px;--fs-big:26px;--fs-btn:20px;}
