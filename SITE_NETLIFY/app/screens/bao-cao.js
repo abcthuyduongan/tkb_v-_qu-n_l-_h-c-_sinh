@@ -8,7 +8,7 @@
   const s1=cal?.semester1_start||(Number(today.slice(5,7))>=8?today.slice(0,4):String(+today.slice(0,4)-1))+'-09-05',s2=cal?.semester2_start;
   return [s2&&today>=s2?s2:s1,today];
  }
- function loadXlsx(){return window.XLSX?Promise.resolve():new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/vendor/xlsx.js';s.onload=resolve;s.onerror=()=>reject(Error('Chưa tải được công cụ Excel.'));document.head.append(s);});}
+ const loadXlsx=()=>window.V7.excel();
  window.V7.register('bao-cao',{tab:'lop',async render(view,params,c,{isCurrent}){
   const cls=params.c||api.homeroom(c)[0]||api.myClasses(c)[0]||'';
   setTop({title:'Báo cáo lớp '+cls,back:()=>window.V7.go('lop',{c:cls}),right:'<button type="button" id="export" class="btn small">Xuất ▾</button>'});

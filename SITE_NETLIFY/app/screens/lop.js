@@ -13,18 +13,12 @@
   setTop({title:c.admin?'Toàn trường':chosen?'Lớp '+chosen+(homeroom.includes(chosen)?' · chủ nhiệm':''):'Lớp',sub:c.admin?'Chọn lớp để xem':homeroom.includes(chosen)?'':'Lớp tôi dạy'});
   if(!chosen){view.innerHTML='<div class="card empty-state">Tài khoản chưa được phân lớp. Báo quản trị kiểm tra phân công.</div>';return;}
   const pick=options.length>1?`<label class="field"><span class="sr">Chọn lớp</span><select id="pickClass">${options.map(x=>`<option ${x===chosen?'selected':''}>${esc(x)}${homeroom.includes(x)?' · chủ nhiệm':''}</option>`).join('')}</select></label>`:'';
-  view.innerHTML=pick+'<div class="skel"></div><div class="skel"></div>';
+  const slot=[c.year,chosen].join('|'),saved=await api.viewGet('lop',slot);if(!isCurrent())return;
+  if(!saved)view.innerHTML=pick+'<div class="skel"></div><div class="skel"></div>';
   view.onchange=e=>{if(e.target.id==='pickClass'){chosen=e.target.value.split(' ·')[0];window.V7.go('lop',{c:chosen});}};
   const today=api.today(),monday=api.weekStart(today);
   let students=[],report=[],daily=null,alerts=[],problem='';
-  try{
-   [students,report,daily,alerts]=await Promise.all([
-    api.client().from('v4_students').select('id,full_name,student_code,active').eq('school_year',c.year).eq('class_code',chosen).order('full_name').then(r=>{if(r.error)throw r.error;return r.data;}),
-    api.client().rpc('v4_attendance_report',{y:c.year,c:chosen,d1:monday,d2:today}).then(r=>{if(r.error)throw r.error;return r.data||[];}),
-    api.client().rpc('v4_daily_learning',{y:c.year,c:chosen}).then(r=>r.error?null:r.data),
-    api.openAlerts(c,chosen).catch(()=>[])]);
-  }catch(error){problem=api.plain(error);}
-  if(!isCurrent())return;
+  const show=()=>{
   const name=id=>students.find(s=>s.id===id)?.full_name||'Học sinh';
   const sum=k=>report.reduce((t,r)=>t+Number(r[k]||0),0);
   const day=daily?.students||[];
@@ -42,6 +36,18 @@
    rows.sort((a,b)=>parseInt(b[1])-parseInt(a[1]));
    await sheet({title:b.dataset.title,body:rows.length?'<ul class="list">'+rows.map(([n,v])=>`<li><span class="main"><b>${esc(n)}</b></span><span class="tag">${esc(v)}</span></li>`).join('')+'</ul>':'<p class="empty-state">Không có.</p>',actions:[{label:'Mở báo cáo chi tiết',href:'#/bao-cao?c='+encodeURIComponent(chosen)}]});
   };
+  };
+  // Hiện ngay số liệu của lần xem gần nhất trong ngày, đồng thời tải số mới.
+  if(saved){({students,report,daily,alerts}=saved);show();}
+  try{
+   [students,report,daily,alerts]=await Promise.all([
+    api.client().from('v4_students').select('id,full_name,student_code,active').eq('school_year',c.year).eq('class_code',chosen).order('full_name').then(r=>{if(r.error)throw r.error;return r.data;}),
+    api.client().rpc('v4_attendance_report',{y:c.year,c:chosen,d1:monday,d2:today}).then(r=>{if(r.error)throw r.error;return r.data||[];}),
+    api.client().rpc('v4_daily_learning',{y:c.year,c:chosen}).then(r=>r.error?null:r.data),
+    api.openAlerts(c,chosen).catch(()=>[])]);
+   api.viewPut('lop',slot,{students,report,daily,alerts});
+  }catch(error){problem=(saved?'Đang hiện số liệu lưu lúc '+saved.time+'. ':'')+api.plain(error);}
+  if(isCurrent())show();
  }});
 })();
 
@@ -60,7 +66,7 @@
    setTop({title:title+' · '+(cls||''),back:()=>go('lop',{c:cls})});
    if(!allowed(c,cls)){view.textContent='Chỉ GVCN hoặc quản trị được quản lý lớp này.';return}
    view.innerHTML='<p class="loading">Đang tải…</p>';
-   const call=(name,args={})=>checked(api.client().rpc(name,{y:c.year,c:cls,...args}));
+   const call=async(name,args={})=>{const result=await checked(api.client().rpc(name,{y:c.year,c:cls,...args}));if(!name.startsWith('v4_get'))await api.dropClass(c,cls);return result};
    await start(view,c,cls,call,isCurrent);
   }});
  }
@@ -97,12 +103,12 @@
   const preview=v.querySelector('#preview'),msg=v.querySelector('[role=alert]'),file=v.querySelector('#file');
   const headers=['Mã học sinh','Họ và tên','Giới tính','Ngày sinh (yyyy-mm-dd)','Lớp'];
   v.querySelector('#cancel').onclick=render;
-  v.querySelector('#sample').onclick=()=>{const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([headers]),'Danh sach');XLSX.writeFile(wb,'Mau_hoc_sinh.xlsx')};
+  v.querySelector('#sample').onclick=async()=>{try{await window.V7.excel()}catch(e){return toast(e.message)}const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([headers]),'Danh sach');XLSX.writeFile(wb,'Mau_hoc_sinh.xlsx')};
   file.onchange=async()=>{
    preview.replaceChildren();msg.textContent='';const source=file.files[0];if(!source)return;
    try{
     if(source.size>5000000)throw Error('Tệp lớn hơn 5 MB.');
-    const wb=XLSX.read(await source.arrayBuffer(),{type:'array',sheetRows:1502});if(!live()||source!==file.files[0])return;
+    await window.V7.excel();const wb=XLSX.read(await source.arrayBuffer(),{type:'array',sheetRows:1502});if(!live()||source!==file.files[0])return;
     if(wb.SheetNames.length!==1)throw Error('Dùng mẫu một trang tính cho một lớp.');
     const [head,...lines]=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:'',blankrows:false});
     if(!head||headers.some((h,i)=>head[i]!==h)||!lines.length||lines.length>1500)throw Error('Cần 1–1500 học sinh theo đúng mẫu đã tải.');
@@ -114,7 +120,7 @@
     });
     preview.innerHTML='<h3>Lớp '+esc(cls)+' · '+rows.length+' học sinh</h3><ul class="list">'+rows.map(r=>'<li>'+esc(r.student_code)+' · '+esc(r.full_name)+'</li>').join('')+'</ul>'+button('Xác nhận nhập','confirm');
     preview.querySelector('button').onclick=async()=>{if(!live())return;preview.inert=true;file.disabled=true;
-     try{await checked(api.client().rpc('v4_import_students',{rows}));if(live()){toast('Đã nhập danh sách.');render()}}
+     try{await checked(api.client().rpc('v4_import_students',{rows}));await api.dropClass(c,cls);if(live()){toast('Đã nhập danh sách.');render()}}
      catch(e){status(msg,e);preview.replaceChildren();file.disabled=false;preview.inert=false}};
    }catch(e){msg.textContent=e.message}
   };

@@ -19,6 +19,7 @@
    <ul class="list"><li><a class="row-btn" href="#/doi-mat-khau"><span class="main"><b>Đổi mật khẩu</b></span>›</a></li>
    <li><button type="button" class="row-btn" id="install"><span class="main"><b>Cài ứng dụng lên màn hình chính</b></span>›</button></li>
    <li><a class="row-btn" href="#/huong-dan"><span class="main"><b>Hướng dẫn sử dụng</b></span>›</a></li>
+   <li><button type="button" class="row-btn" id="reloadData"><span class="main"><b>Tải lại dữ liệu mới</b><small>Xóa bản lưu cũ trên máy; thao tác chưa gửi vẫn giữ</small></span>›</button></li>
    <li><button type="button" class="row-btn" id="feedback"><span class="main"><b>Góp ý cho nhà trường</b></span>›</button></li>
    <li><a class="row-btn" href="/giao-vien/cong-cu.html?page=${c.admin?'admin':'home'}"><span class="main"><b>Công cụ chuyên sâu</b><small>${c.admin?'Quản trị, phân công và báo cáo':'Dạy thay, mở tiết thủ công và ghi nhận ngoài tiết'}</small></span>›</a></li></ul></section>
   <button type="button" id="logout" class="btn danger block">Đăng xuất</button>
@@ -28,6 +29,7 @@
    const b=e.target.closest('button');if(!b)return;
    if(b.id==='logout'){if(ops.length&&await sheet({title:'Còn thao tác chưa gửi',body:'<p>Có '+ops.length+' thao tác đang lưu trên máy. Đăng xuất bây giờ thì chúng chỉ được gửi khi bạn đăng nhập lại trên máy này.</p>',actions:[{label:'Vẫn đăng xuất',value:'go',kind:'danger'}]})!=='go')return;await api.signOut();go('dang-nhap');}
    if(b.id==='sendNow'){b.disabled=true;try{await window.TranPhuOffline?.flush({force:true});}catch{}window.V7.render();}
+   if(b.id==='reloadData'){b.disabled=true;toast('Đang tải dữ liệu mới…',8000);try{await api.reloadAll(c.user);toast('Đã xóa bản lưu cũ và tải dữ liệu mới.');window.V7.render();}catch(error){b.disabled=false;toast('Giữ nguyên bản đang có. '+api.plain(error),5000);}}
    if(b.id==='install'){if(installPrompt){installPrompt.prompt();installPrompt=null;}else await sheet({title:'Cài ứng dụng',body:'<p><b>Android (Chrome):</b> bấm ⋮ → <i>Thêm vào màn hình chính</i>.</p><p><b>iPhone (Safari):</b> bấm nút Chia sẻ → <i>Thêm vào MH chính</i>.</p>'});}
    if(b.id==='feedback'){
     draft='';const sent=await sheet({title:'Góp ý',body:'<label class="field"><span>Nội dung (ít nhất 5 ký tự)</span><textarea id="fbText" maxlength="2000"></textarea></label>',actions:[{label:'Gửi góp ý',value:'send',kind:'primary'}]});

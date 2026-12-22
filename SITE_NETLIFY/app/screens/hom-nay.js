@@ -1,19 +1,17 @@
 /* Bản 7 — Hôm nay: tiết đang dạy/tiếp theo, các tiết còn lại, việc cần làm. */
 (()=>{'use strict';
  const {esc,setTop,go}=window.V7,api=window.V7Api;
- let timer=0;
+ const once=new Map();const memo=(key,make)=>{const x=once.get(key);if(x&&Date.now()-x.at<300000)return x.p;const p=make();once.set(key,{at:Date.now(),p});p.catch(()=>once.delete(key));return p;};
+ let timer=0,last=null; // last: lần tải gần nhất (tiết đã mở, em cần quan tâm) để vẽ ngay khi quay lại màn
  const lessonLink=s=>'#/tiet?'+new URLSearchParams({c:s.class_code,p:s.period_no,s:s.subject,d:s.lesson_date}).toString();
  window.V7.register('hom-nay',{tab:'hom-nay',async render(view,params,c,{isCurrent}){
   clearInterval(timer);
   const date=api.today(),title=api.weekday(date).replace(/^./,x=>x.toUpperCase())+', '+api.dm(date);
   setTop({title:'Hôm nay',sub:title});
-  view.innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
   const plan=api.plan(c),now=api.nowMinutes();
-  let sessions=[],alerts=[],problem='';
-  try{
-   [sessions,alerts]=await Promise.all([api.todaySessions(c),Promise.all(api.homeroom(c).map(async cls=>({cls,rows:await api.openAlerts(c,cls)})))]);
-  }catch(error){problem=api.plain(error);}
-  if(!isCurrent())return;
+  // Chuẩn bị sẵn để Vào tiết mở tức thì: tải màn Trong tiết và danh sách, sơ đồ các lớp hôm nay.
+  window.V7.load('tiet').catch(()=>{});api.prefetchClasses(c,(plan.slots||[]).map(s=>s.class_code));
+  const paintWith=async(sessions,alerts,problem,loaded=true)=>{
   const opened=new Map(sessions.map(s=>[s.class_code+'|'+s.period_no,s]));
   const slots=plan.slots||[];
   const current=plan.current,next=!current&&plan.next?.lesson_date===date?plan.next:null,focus=current||next;
@@ -31,9 +29,10 @@
   const rest=slots.filter(s=>s!==focus&&!(focus&&s.period_no===focus.period_no&&s.class_code===focus.class_code));
   const list=rest.length?`<section class="card"><h2>Các tiết khác hôm nay</h2><ul class="list">${rest.map(s=>{const done=s.end<=now,label=done?'Đã qua':'Sắp tới';return `<li class="${done?'dim':''}"><span class="p">T${esc(s.period_no)}</span><span class="main"><b>${esc(s.class_code)} · ${esc(s.subject)}</b><small>${esc(s.start_time)}–${esc(s.end_time)} · ${label}</small></span><a class="btn small" href="${lessonLink(s)}">Vào</a></li>`;}).join('')}</ul></section>`:'';
   const todo=[];
-  for(const s of slots){if(s.end>now)continue;const row=opened.get(s.class_code+'|'+s.period_no);if(!row)todo.push({text:'Tiết '+s.period_no+' · '+s.class_code+' chưa điểm danh',href:lessonLink(s),label:'Mở'});else if(!row.attendance&&!row.ended_at)todo.push({text:'Tiết '+s.period_no+' · '+s.class_code+' chưa xác nhận điểm danh',href:lessonLink(s),label:'Mở'});}
+  for(const s of slots){if(!loaded||s.end>now)continue;const row=opened.get(s.class_code+'|'+s.period_no);if(!row)todo.push({text:'Tiết '+s.period_no+' · '+s.class_code+' chưa điểm danh',href:lessonLink(s),label:'Mở'});else if(!row.attendance&&!row.ended_at)todo.push({text:'Tiết '+s.period_no+' · '+s.class_code+' chưa xác nhận điểm danh',href:lessonLink(s),label:'Mở'});}
   for(const a of alerts)if(a.rows.length)todo.push({text:'Lớp '+a.cls+': '+a.rows.length+' lượt cần quan tâm',href:'#/lop?c='+encodeURIComponent(a.cls),label:'Xem'});
-  const pend=(await api.pendingOps()).filter(o=>o.userId===c.user.id);
+  // Vừa bấm xong thì máy đang gửi, không cần báo. Chỉ báo khi mất mạng, gửi quá 20 giây chưa xong hoặc cần kiểm tra.
+  const pend=(await api.pendingOps()).filter(o=>o.userId===c.user.id&&(o.state==='blocked'||navigator.onLine===false||api.net()==='weak'||Date.now()-(+new Date(o.createdAt)||0)>20000));
   if(pend.length)todo.push({text:pend.length+' thao tác đang lưu trên máy, chờ gửi'+(pend.some(o=>o.state==='blocked')?' (có bản cần kiểm tra)':''),href:'#/toi',label:'Xem'});
   if(!isCurrent())return;
   const todoHtml=todo.length?`<section class="card"><h2>Cần làm <span class="count">(${todo.length})</span></h2><ul class="list">${todo.map(t=>`<li><span class="main"><b>${esc(t.text)}</b></span><a class="btn small" href="${t.href}">${esc(t.label)}</a></li>`).join('')}</ul></section>`:'';
@@ -43,7 +42,7 @@
   if(aside&&!todoHtml)aside.innerHTML='<section class="card desktop-only"><h2>Cần làm</h2><p class="muted">Chưa có việc cần xử lý.</p><a href="#/tkb" class="btn block">Mở thời khóa biểu</a></section>';
   if(aside&&cls&&innerWidth>=1024){
    const monday=api.weekStart(date);
-   Promise.all([api.attendanceReport(c,cls,monday,date),api.observationsRange(c,cls,monday,date)]).then(([report,obs])=>{
+   memo('tuan|'+c.user.id+'|'+cls+'|'+date,()=>Promise.all([api.attendanceReport(c,cls,monday,date),api.observationsRange(c,cls,monday,date)])).then(([report,obs])=>{
     if(!isCurrent()||!aside.isConnected)return;
     const sum=k=>(report||[]).reduce((n,r)=>n+(+r[k]||0),0);
     const values=[['absent','Lượt vắng',sum('absent')],['late','Đi muộn',sum('late')],['positive','Ghi nhận tốt',obs.filter(x=>x.category==='positive').length],['concern','Cần lưu ý',obs.filter(x=>x.category==='concern').length]];
@@ -52,12 +51,23 @@
    }).catch(()=>{if(isCurrent())aside.insertAdjacentHTML('beforeend','<a class="btn block" href="#/lop">Xem lớp chủ nhiệm</a>')});
   }
   if(focus&&view.querySelector('#enterLesson')){
-   api.ppct(c,[{...focus,day_no:api.dayNo(date)}]).then(rows=>{
+   memo('bai|'+c.user.id+'|'+[focus.class_code,focus.period_no,focus.subject,date].join('|'),()=>api.ppct(c,[{...focus,day_no:api.dayNo(date)}])).then(rows=>{
     const title=rows?.[0]?.ppct?.title;
     if(title&&isCurrent())view.querySelector('#enterLesson')?.insertAdjacentHTML('beforebegin','<p class="note">'+esc(title)+'</p>');
    }).catch(()=>{});
   }
 
-  timer=setInterval(()=>{if(!document.hidden&&location.hash.startsWith('#/hom-nay'))window.V7.render();else clearInterval(timer);},60000);
+  };
+  const fresh=last&&last.user===c.user.id&&last.day===date?last:null;
+  await paintWith(fresh?.sessions||[],fresh?.alerts||[],'',!!fresh);
+  // Làm mới ngầm, không xóa màn đang hiện; mạng yếu thì giữ nguyên bản đang có.
+  const refresh=async()=>{
+   try{const [sessions,alerts]=await Promise.all([api.todaySessions(c),Promise.all(api.homeroom(c).map(async cls=>({cls,rows:await api.openAlerts(c,cls)})))]);last={user:c.user.id,day:date,sessions,alerts};if(isCurrent())await paintWith(sessions,alerts,'');}
+   catch(error){if(isCurrent()&&!fresh)await paintWith([],[],'Chưa tải được việc cần làm: '+api.plain(error),false);}
+  };
+  refresh();
+  // Gửi xong thì cập nhật lại mục Cần làm ngay.
+  const onIdle=()=>{if(isCurrent())refresh();else removeEventListener('v7:pump-idle',onIdle);};addEventListener('v7:pump-idle',onIdle);
+  timer=setInterval(()=>{if(!document.hidden&&isCurrent())refresh();else clearInterval(timer);},60000);
  }});
 })();

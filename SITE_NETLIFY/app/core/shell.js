@@ -2,7 +2,7 @@
 (()=>{'use strict';
  const $=id=>document.getElementById(id),api=()=>window.V7Api;
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const VERSION='4';
+ const VERSION='110';
  const FILES={'huong-dan':'toi','hoc-sinh':'lop','ho-tro':'lop','so-do':'lop','dang-nhap':'dang-nhap','doi-mat-khau':'dang-nhap','hom-nay':'hom-nay','tiet':'trong-tiet','tkb':'tkb','lop':'lop','toi':'toi','viec':'viec','xep-cho':'xep-cho','bao-cao':'bao-cao'};
  const screens={},loading=new Map();
  const ICONS={
@@ -33,6 +33,9 @@
   if(!loading.has(file))loading.set(file,new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/app/screens/'+file+'.js?v='+VERSION;s.onload=resolve;s.onerror=()=>{loading.delete(file);reject(Error('Chưa tải được màn hình. Kiểm tra mạng rồi thử lại.'));};document.head.append(s);}));
   return loading.get(file).then(()=>{if(!screens[name])throw Error('Màn hình chưa sẵn sàng.');return screens[name];});
  }
+ // Bộ thư viện Excel (gần 900 KB) chỉ tải khi thật sự nhập/xuất tệp.
+ let excelLoading=null;
+ function excel(){if(window.XLSX)return Promise.resolve();if(!excelLoading)excelLoading=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/vendor/xlsx.js';s.onload=resolve;s.onerror=()=>{excelLoading=null;reject(Error('Chưa tải được công cụ Excel. Kiểm tra mạng rồi thử lại.'));};document.head.append(s);});return excelLoading;}
  function toast(text,ms=2600){const t=$('toast');t.textContent=text;t.classList.add('on');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('on'),ms);}
  function sheet({title,body='',actions=[]}){
   return new Promise(resolve=>{
@@ -53,16 +56,19 @@
   nav.innerHTML=list.map(([id,label])=>'<a href="#/'+id+'" data-tab="'+id+'"'+(id===active?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[id]+'</svg><span>'+label+'</span></a>').join('');
  }
  function band(){
-  const O=window.TranPhuOffline,show=navigator.onLine===false||api()?.ctx()?.offline;
-  $('offlineBand').hidden=!show;
-  if(O&&!$('offlineBand').hidden)$('offlineBand').textContent='Đang mất mạng · thao tác được lưu tạm';
+  const lost=navigator.onLine===false,weak=!lost&&(api()?.net?.()==='weak'||api()?.ctx()?.offline);
+  $('offlineBand').hidden=!lost&&!weak;
+  $('offlineBand').textContent=lost?'Đang mất mạng · thao tác được lưu trên máy, có mạng sẽ tự gửi':'Mạng yếu · dùng dữ liệu đã lưu, thao tác vẫn lưu trên máy';
  }
  function fontSize(on){if(on===undefined){try{on=localStorage.getItem('v7-chu-lon')==='1';}catch{on=false;}}else try{localStorage.setItem('v7-chu-lon',on?'1':'0');}catch{}document.documentElement.classList.toggle('chu-lon',!!on);return !!on;}
  function errorView(view,error,retry){view.innerHTML='<div class="card empty-state"><p>'+esc(api().plain(error))+'</p><button type="button" class="btn" id="retry">Thử lại</button></div>';$('retry').onclick=retry||render;}
 
+ // Bản phần mềm mới đã cài xong: tự nạp lại ở lần chuyển màn kế tiếp, không cắt ngang khi đang trong tiết.
+ let updateReady=false;const SAFE=['hom-nay','tkb','lop','toi','viec','bao-cao'];
+ function applyUpdate(name){if(!updateReady||!SAFE.includes(name)||document.querySelector('.sheet-back')||navigator.onLine===false)return false;updateReady=false;location.reload();return true;}
  let generation=0;
  async function render(){
-  const id=++generation,{name,params}=route(),view=$('view');
+  const {name,params}=route();if(applyUpdate(name))return;const id=++generation,view=$('view');
   try{
    const user=await api().session();if(id!==generation)return;
    if(!user){if(name!=='dang-nhap'){afterLogin=['tkb','lop','huong-dan','viec'].includes(name)?location.hash:'';return go('dang-nhap')}}else if(afterLogin&&!user.app_metadata?.force_password_change){const dest=afterLogin;afterLogin='';if(location.hash!==dest){location.hash=dest;return}}
@@ -81,11 +87,20 @@
    await screen.render(view,params,ctx,{isCurrent:()=>id===generation});
   }catch(error){if(id===generation){$('top').hidden=true;errorView(view,error);}}
  }
- window.V7={screens,go,render,toast,sheet,setTop,esc,fontSize,band,errorView,register:(name,screen)=>{screens[name]=screen;}};
+ window.V7={excel,screens,load,go,render,toast,sheet,setTop,esc,fontSize,band,errorView,register:(name,screen)=>{screens[name]=screen;}};
  fontSize();
  window.addEventListener('hashchange',render);
  window.addEventListener('online',band);window.addEventListener('offline',band);
- window.addEventListener('tranphu:outbox-changed',band);
- if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
+ // Thao tác máy chủ không nhận (xung đột, quá ngày): báo ngay một lần, chi tiết ở mục Tôi. Bản ghi vẫn giữ trên máy.
+ let blockedSeen=new Set();window.addEventListener('v7:pump-idle',e=>{const fresh=(e.detail?.blocked||[]).filter(o=>!blockedSeen.has(o.id));for(const o of fresh)blockedSeen.add(o.id);if(fresh.length)toast(fresh.length+' thao tác cần kiểm tra lại: '+(fresh[0].error||'')+' Xem ở mục Tôi.',7000);});
+ window.addEventListener('tranphu:outbox-changed',band);window.addEventListener('v7:net',band);
+ // Dữ liệu làm mới ngầm có thay đổi (TKB mới, phân lớp mới) thì vẽ lại màn đang xem, trừ màn Trong tiết.
+ window.addEventListener('v7:boot-refreshed',e=>{band();const {name}=route();if(e.detail?.changed&&['hom-nay','tkb','lop','viec','toi'].includes(name))render();});
+ window.addEventListener('v7:notice',e=>toast(e.detail.text,7000));
+ if('serviceWorker'in navigator&&location.protocol==='https:'){
+  const had=!!navigator.serviceWorker.controller;let checked=Date.now();
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)updateReady=true;});
+  navigator.serviceWorker.register('/sw.js').then(reg=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-checked>30*60000){checked=Date.now();reg.update().catch(()=>{});}});}).catch(()=>{});
+ }
  render();
 })();

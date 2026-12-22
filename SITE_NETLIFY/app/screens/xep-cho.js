@@ -15,7 +15,7 @@
   const name=id=>ws.students.find(s=>s.id===id)?.full_name||'';
   const cellOf=id=>ws.seats.find(s=>s.student_id===id)||null;
   const at=(g,d,k)=>ws.seats.find(s=>s.group_no===g&&s.desk_no===d&&s.seat_no===k)||null;
-  const short=id=>{const n=name(id).trim().split(/\s+/);return n.length>1?n[n.length-2].charAt(0)+'. '+n[n.length-1]:n[0];};
+  const short=id=>api.shortNames(ws.students).get(id)||'';
   function cellHtml(g,d,k){
    const seat=at(g,d,k),id=seat?.student_id;
    if(!id)return `<button type="button" class="seat empty" data-cell="${g}|${d}|${k}" aria-label="Chỗ trống tổ ${g} bàn ${d}"><small>${selected?'Đặt vào đây':'Trống'}</small></button>`;

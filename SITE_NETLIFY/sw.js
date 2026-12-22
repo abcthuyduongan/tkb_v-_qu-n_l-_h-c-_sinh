@@ -1,4 +1,4 @@
-const CACHE='tranphu-shell-v108-v7';
+const CACHE='tranphu-shell-v110-v7';
 const WORKSPACE_ASSETS=['/assets/seating-workspace.js?v=98','/assets/seating-workspace.css?v=98','/assets/report-workspace.css?v=98'];
 const EXTRA='/assets/responsive.css?v=45';
 const SHELL=['/assets/tp-tools.css?v=108','/assets/tp-tools.js?v=108','/','/index.html','/giao-vien/','/vendor/xlsx.js','/assets/styles.css?v=67','/assets/upgrade.css?v=1','/assets/app.js?v=108','/vendor/supabase.js','/assets/auth.js?v=92','/assets/tkb-config.js','/assets/tkb-integration.js?v=71','/assets/data-store.js?v=92','/assets/school-calendar.js?v=45','/assets/ppct-model.js','/assets/pdf-qr.js','/vendor/qrcode.js','/assets/icon.svg','/assets/icon-192.png','/assets/icon-512.png','/assets/apple-touch-icon.png','/manifest.webmanifest'];
@@ -14,7 +14,7 @@ SHELL.push('/assets/portal-features.js?v=98');
 SHELL.push('/assets/lesson-grid.js?v=104','/assets/lesson-grid.css?v=101','/assets/ui-balance.js?v=99','/assets/ui-balance.css?v=102','/assets/home-today.js?v=99','/assets/week-card.js?v=99','/assets/tkb-screen.css?v=100');
 SHELL.push('/assets/teacher-review.js?v=95','/assets/teacher-review.css?v=95','/assets/observation-corrections.js?v=95','/assets/personal-ppct.js?v=97','/assets/personal-reports.js?v=98','/assets/personal-reports.css?v=98','/assets/report-scope.js?v=98','/assets/homeroom-evidence.js?v=98');
 // Bản 7 ở / và /app/. Bản đầy đủ dùng bộ nhớ đệm riêng tại /giao-vien/.
-SHELL.push('/app/','/app/core/tokens.css?v=4','/app/core/app.css?v=4','/app/core/shell.js?v=4','/app/data/api.js?v=4','/app/screens/dang-nhap.js?v=4','/app/screens/hom-nay.js?v=4','/app/screens/trong-tiet.js?v=4','/app/screens/tkb.js?v=4','/app/screens/lop.js?v=4','/app/screens/toi.js?v=4','/app/screens/viec.js?v=4','/app/screens/xep-cho.js?v=4','/app/screens/bao-cao.js?v=4');
+SHELL.push('/app/','/app/core/tokens.css?v=110','/app/core/app.css?v=110','/app/core/shell.js?v=110','/app/data/api.js?v=110','/app/screens/dang-nhap.js?v=110','/app/screens/hom-nay.js?v=110','/app/screens/trong-tiet.js?v=110','/app/screens/tkb.js?v=110','/app/screens/lop.js?v=110','/app/screens/toi.js?v=110','/app/screens/viec.js?v=110','/app/screens/xep-cho.js?v=110','/app/screens/bao-cao.js?v=110');
 // Only application files enter Cache Storage. Private records use the account outbox, never HTTP caching.
 SHELL.push(...["/assets/be-vietnam-pro-400-vi.woff2","/assets/be-vietnam-pro-400-ext.woff2","/assets/be-vietnam-pro-400-latin.woff2","/assets/be-vietnam-pro-500-vi.woff2","/assets/be-vietnam-pro-500-ext.woff2","/assets/be-vietnam-pro-500-latin.woff2","/assets/be-vietnam-pro-600-vi.woff2","/assets/be-vietnam-pro-600-ext.woff2","/assets/be-vietnam-pro-600-latin.woff2","/assets/be-vietnam-pro-700-vi.woff2","/assets/be-vietnam-pro-700-ext.woff2","/assets/be-vietnam-pro-700-latin.woff2"]);
 const owned=name=>/^(tranphu-shell-|tkb-shell-v)/.test(name);
@@ -38,8 +38,9 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
- const older=(await caches.keys()).filter(n=>owned(n)&&n!==CACHE).sort((a,b)=>Number(b.match(/v(\d+)/)?.[1]||0)-Number(a.match(/v(\d+)/)?.[1]||0));
- await Promise.all(older.slice(1).map(n=>caches.delete(n)));await self.clients.claim();
+ // Bản mới đã tải đủ (install) mới tới bước này, nên xóa hết bộ nhớ đệm của các bản cũ.
+ const older=(await caches.keys()).filter(n=>owned(n)&&n!==CACHE);
+ await Promise.all(older.map(n=>caches.delete(n)));await self.clients.claim();
 })()));
 async function refreshDocument(request,key){
  const response=await network(request);if(!response.ok)return response;
