@@ -196,9 +196,12 @@
   if(c.offline)return [];
   const rows=await data(sb().from('v4_sessions').select('id,class_code,period_no,lesson_date,subject,ended_at').eq('teacher_id',c.user.id).eq('lesson_date',today()));
   if(!rows.length){rememberSessions([]);return [];}
-  const att=await data(sb().from('v4_attendance').select('session_id').in('session_id',rows.map(r=>r.id)));
-  const marked=new Set(att.map(a=>a.session_id));const out=rows.map(r=>({...r,attendance:marked.has(r.id)}));rememberSessions(out);return out;
+  // Máy chủ tính tiết nào đã điểm danh đủ sĩ số, đã đánh giá; ghi vài em mà chưa bấm Xong thì chưa tính là xong.
+  const done=new Map((await completion(c,'',today(),today(),'own')).map(r=>[r.id,r]));
+  const out=rows.map(r=>({...r,attendance:finished(done.get(r.id)),reviewed:!!done.get(r.id)?.review_confirmed}));rememberSessions(out);return out;
  }
+ const finished=r=>!!r&&(r.attendance_state==='confirmed'||r.attendance_state==='legacy_unknown'&&+r.confirmed>0);
+ async function completion(c,cls,d1,d2,scope='class'){return (await data(sb().rpc('v4_report_completion',{y:c.year,c:cls,d1,d2,scope_kind:scope})))?.completion||[];}
  async function openAlerts(c,cls){const rows=await data(sb().rpc('v4_open_alerts',{y:c.year,c:cls}));return rows||[];}
 
  /* ---------- Trong tiết ---------- */
@@ -274,6 +277,11 @@
    return 'more';
   })().then(async state=>{
    const blocked=(await off().list().catch(()=>[])).filter(o=>o.userId===cache?.user?.id&&o.state==='blocked');
+   // Máy chủ báo danh sách lớp đã đổi: lấy ngay danh sách mới để lần điểm danh lại không dùng bản cũ trên máy.
+   for(const o of blocked)if(o.kind==='confirm'&&!rosterSeen.has(o.id)&&/^Danh sách học sinh/.test(o.error||'')&&cache){
+    rosterSeen.add(o.id);const cls=o.lesson.class_code;
+    try{const value=await fetchClass(cache,cls);window.dispatchEvent(new CustomEvent('v7:class-changed',{detail:{cls,value}}));}catch{rosterSeen.delete(o.id);}
+   }
    window.dispatchEvent(new CustomEvent('v7:pump-idle',{detail:{blocked,state}}));
    return state;
   }).finally(()=>{
@@ -284,6 +292,12 @@
   });
   return pumping;
  }
+ // Điểm danh lại đã được máy chủ nhận: lần "Xong" cũ của cùng tiết đang báo lỗi không còn ý nghĩa, bỏ khỏi máy.
+ const rosterSeen=new Set(),lessonOf=o=>[o.userId,o.lesson.school_year,o.lesson.class_code,o.lesson.lesson_date,o.lesson.period_no].join('|');
+ addEventListener('tranphu:sync-applied',async e=>{
+  const op=e.detail?.op;if(op?.kind!=='confirm')return;
+  for(const o of await pendingOps())if(o.kind==='confirm'&&o.state==='blocked'&&o.id!==op.id&&lessonOf(o)===lessonOf(op))await off().discard(o.id).catch(()=>{});
+ });
  async function queue(kind,lesson,payload={},base=null){
   const O=off();if(!O)throw Error('Thiếu bộ lưu tạm. Tải lại trang.');
   await checkDay();
@@ -308,6 +322,8 @@
  let sessionsMemory=null;
  function rememberSessions(rows){sessionsMemory={day:today(),user:cache?.user?.id,rows};try{off()?.cachePut('v7-sessions',sessionsMemory);}catch{}}
  addEventListener('tranphu:sync-applied',e=>{const s=e.detail?.result?.session;if(!s?.id||!sessionsMemory||s.lesson_date!==sessionsMemory.day)return;if(!sessionsMemory.rows.some(r=>r.id===s.id))rememberSessions([...sessionsMemory.rows,{id:s.id,class_code:s.class_code,period_no:s.period_no,lesson_date:s.lesson_date,subject:s.subject,ended_at:s.ended_at||null,attendance:false}]);});
+ // Các tiết hôm nay theo lần tải gần nhất trên máy này (dùng khi mất mạng).
+ async function savedSessions(){const m=sessionsMemory||await off()?.cacheGet('v7-sessions').catch(()=>null);return m&&m.day===today()&&m.user===cache?.user?.id?m.rows:[];}
  // undefined: chưa biết; null: tiết mới hôm nay; object: tiết đã mở trước đó.
  async function knownSession(lesson){
   const pick=m=>m.rows.find(r=>r.class_code===lesson.class_code&&+r.period_no===+lesson.period_no)||null;
@@ -369,5 +385,5 @@
 
  async function feedback(name,text){return data(sb().rpc('v4_submit_feedback',{p_sender_name:name,p_sender_role:'Giáo viên',p_contact_info:'',p_category:'other',p_content:text}));}
 
- window.V7Api=Object.freeze({today,nowMinutes,addDays,dayNo,weekStart,dm,dmy,weekday,minutes,plain,session,signIn,signOut,changePassword,boot,ctx,homeroom,myClasses,plan,timeOf,todaySessions,openAlerts,envelope,durable,classData,lessonState,pendingOps,ppct,feedback,client:sb,accounts,lessonPpct,confirmPpct,seating,applySeating,confirmLayout,calendar,attendanceReport,observationsRange,queue,pump,ack,shortNames,withdraw,reloadAll,queueTaught,saveLesson,viewGet,viewPut,dropClass,knownSession,prefetchClasses,net:()=>net});
+ window.V7Api=Object.freeze({today,nowMinutes,addDays,dayNo,weekStart,dm,dmy,weekday,minutes,plain,session,signIn,signOut,changePassword,boot,ctx,homeroom,myClasses,plan,timeOf,todaySessions,openAlerts,envelope,durable,classData,lessonState,pendingOps,ppct,feedback,client:sb,accounts,lessonPpct,confirmPpct,seating,applySeating,confirmLayout,calendar,attendanceReport,completion,finished,observationsRange,discard:id=>off().discard(id),queue,pump,ack,shortNames,withdraw,reloadAll,queueTaught,saveLesson,savedSessions,viewGet,viewPut,dropClass,knownSession,prefetchClasses,net:()=>net});
 })();

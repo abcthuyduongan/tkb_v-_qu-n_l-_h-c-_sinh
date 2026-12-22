@@ -14,26 +14,30 @@
   const paintWith=async(sessions,alerts,problem,loaded=true)=>{
   const opened=new Map(sessions.map(s=>[s.class_code+'|'+s.period_no,s]));
   const slots=plan.slots||[];
+  // Đã xong: theo máy chủ, hoặc vừa bấm trên máy này và đang gửi.
+  const mine=(await api.pendingOps()).filter(o=>o.userId===c.user.id),sent=(s,kind)=>mine.some(o=>o.kind===kind&&o.state!=='blocked'&&o.lesson.class_code===s.class_code&&o.lesson.lesson_date===date&&+o.lesson.period_no===+s.period_no);
+  const doneOf=s=>{const row=opened.get(s.class_code+'|'+s.period_no);return {marked:!!row?.attendance||sent(s,'confirm'),rated:!!row?.reviewed||sent(s,'review')};};
   const current=plan.current,next=!current&&plan.next?.lesson_date===date?plan.next:null,focus=current||next;
   let hero;
   if(focus){
-   const left=current?Math.max(0,focus.end-now):Math.max(0,focus.start-now);
+   const d=doneOf(focus),left=current?Math.max(0,focus.end-now):Math.max(0,focus.start-now);
    hero=`<section class="card" aria-label="${current?'Đang dạy':'Tiết tiếp theo'}"><p class="eyebrow">${current?'Đang dạy · còn '+left+' phút':'Tiết tiếp theo · sau '+left+' phút'}</p>
-   <p class="big">Tiết ${esc(focus.period_no)} · ${esc(focus.class_code)} · ${esc(focus.subject)}</p><p class="muted">${esc(focus.start_time)}–${esc(focus.end_time)}</p>
-   <a id="enterLesson" class="btn primary block" href="${lessonLink(focus)}">Vào tiết</a></section>`;
+   <p class="big">Tiết ${esc(focus.period_no)} · ${esc(focus.class_code)} · ${esc(focus.subject)}</p><p class="muted">${esc(focus.start_time)}–${esc(focus.end_time)}</p>${d.marked?`<p><span class="tag now">✓ ${d.rated?'Đã xong':'Đã điểm danh'}</span></p>`:''}
+   <a id="enterLesson" class="btn ${d.marked&&d.rated?'':'primary '}block" href="${lessonLink(focus)+(d.marked&&!d.rated?'&b=2':'')}">${!d.marked?'Vào tiết':d.rated?'Xem lại tiết':'Đánh giá tiết'}</a></section>`;
   }else{
    const msg=plan.state==='completed'?'Hôm nay đã xong. Bạn đã hết tiết dạy '+plan.shiftLabel+'.':plan.state==='no-today'?'Hôm nay bạn không có tiết.':plan.state==='unlinked'?'Tài khoản chưa được liên kết với giáo viên trong TKB. Báo quản trị kiểm tra.':plan.message||plan.title;
    const later=plan.next?`<p class="muted">Tiết gần nhất: ${esc(api.weekday(plan.next.lesson_date))} ${esc(api.dm(plan.next.lesson_date))} · Tiết ${esc(plan.next.period_no)} · ${esc(plan.next.class_code)} · ${esc(plan.next.subject)}</p>`:'';
    hero=`<section class="card"><p class="big" style="font-size:var(--fs-title)">${esc(msg)}</p>${later}</section>`;
   }
   const rest=slots.filter(s=>s!==focus&&!(focus&&s.period_no===focus.period_no&&s.class_code===focus.class_code));
-  const list=rest.length?`<section class="card"><h2>Các tiết khác hôm nay</h2><ul class="list">${rest.map(s=>{const done=s.end<=now,label=done?'Đã qua':'Sắp tới';return `<li class="${done?'dim':''}"><span class="p">T${esc(s.period_no)}</span><span class="main"><b>${esc(s.class_code)} · ${esc(s.subject)}</b><small>${esc(s.start_time)}–${esc(s.end_time)} · ${label}</small></span><a class="btn small" href="${lessonLink(s)}">Vào</a></li>`;}).join('')}</ul></section>`:'';
+  const list=rest.length?`<section class="card"><h2>Các tiết khác hôm nay</h2><ul class="list">${rest.map(s=>{const done=s.end<=now,d=doneOf(s),label=d.marked?(d.rated?'✓ Đã xong':'✓ Đã điểm danh'):done?'Đã qua':'Sắp tới';return `<li class="${done?'dim':''}"><span class="p">T${esc(s.period_no)}</span><span class="main"><b>${esc(s.class_code)} · ${esc(s.subject)}</b><small>${esc(s.start_time)}–${esc(s.end_time)} · ${label}</small></span><a class="btn small" href="${lessonLink(s)}">${d.marked?'Xem':'Vào'}</a></li>`;}).join('')}</ul></section>`:'';
   const todo=[];
-  for(const s of slots){if(!loaded||s.end>now)continue;const row=opened.get(s.class_code+'|'+s.period_no);if(!row)todo.push({text:'Tiết '+s.period_no+' · '+s.class_code+' chưa điểm danh',href:lessonLink(s),label:'Mở'});else if(!row.attendance&&!row.ended_at)todo.push({text:'Tiết '+s.period_no+' · '+s.class_code+' chưa xác nhận điểm danh',href:lessonLink(s),label:'Mở'});}
+  for(const s of slots){if(!loaded||s.end>now)continue;const row=opened.get(s.class_code+'|'+s.period_no);if(!row&&!sent(s,'confirm'))todo.push({text:'Tiết '+s.period_no+' · '+s.class_code+' chưa điểm danh',href:lessonLink(s),label:'Mở'});else if(row&&!row.attendance&&!row.ended_at&&!sent(s,'confirm'))todo.push({text:'Tiết '+s.period_no+' · '+s.class_code+' chưa xác nhận điểm danh',href:lessonLink(s),label:'Mở'});}
   for(const a of alerts)if(a.rows.length)todo.push({text:'Lớp '+a.cls+': '+a.rows.length+' lượt cần quan tâm',href:'#/lop?c='+encodeURIComponent(a.cls),label:'Xem'});
   // Vừa bấm xong thì máy đang gửi, không cần báo. Chỉ báo khi mất mạng, gửi quá 20 giây chưa xong hoặc cần kiểm tra.
-  const pend=(await api.pendingOps()).filter(o=>o.userId===c.user.id&&(o.state==='blocked'||navigator.onLine===false||api.net()==='weak'||Date.now()-(+new Date(o.createdAt)||0)>20000));
-  if(pend.length)todo.push({text:pend.length+' thao tác đang lưu trên máy, chờ gửi'+(pend.some(o=>o.state==='blocked')?' (có bản cần kiểm tra)':''),href:'#/toi',label:'Xem'});
+  const held=mine.filter(o=>o.state==='blocked').length,pend=mine.filter(o=>o.state!=='blocked'&&(navigator.onLine===false||api.net()==='weak'||Date.now()-(+new Date(o.createdAt)||0)>20000));
+  if(pend.length)todo.push({text:pend.length+' thao tác đang lưu trên máy, chờ gửi',href:'#/toi',label:'Xem'});
+  if(held)todo.push({text:held+' mục cần xử lý',href:'#/toi',label:'Xem'});
   if(!isCurrent())return;
   const todoHtml=todo.length?`<section class="card"><h2>Cần làm <span class="count">(${todo.length})</span></h2><ul class="list">${todo.map(t=>`<li><span class="main"><b>${esc(t.text)}</b></span><a class="btn small" href="${t.href}">${esc(t.label)}</a></li>`).join('')}</ul></section>`:'';
   view.innerHTML='<h2 class="welcome">'+esc(c.profile?.teacher_name?"Xin chào, "+c.profile.teacher_name:"Lịch dạy hôm nay")+"</h2>"+(problem?`<div class="card note" role="status">${esc(problem)}</div>`:'')+`<div class="home-grid"><div>${hero}${list}</div><div>${todoHtml}</div></div>`;
@@ -63,7 +67,7 @@
   // Làm mới ngầm, không xóa màn đang hiện; mạng yếu thì giữ nguyên bản đang có.
   const refresh=async()=>{
    try{const [sessions,alerts]=await Promise.all([api.todaySessions(c),Promise.all(api.homeroom(c).map(async cls=>({cls,rows:await api.openAlerts(c,cls)})))]);last={user:c.user.id,day:date,sessions,alerts};if(isCurrent())await paintWith(sessions,alerts,'');}
-   catch(error){if(isCurrent()&&!fresh)await paintWith([],[],'Chưa tải được việc cần làm: '+api.plain(error),false);}
+   catch(error){if(isCurrent()&&!fresh)await paintWith(await api.savedSessions(),[],'Chưa tải được việc cần làm: '+api.plain(error),false);}
   };
   refresh();
   // Gửi xong thì cập nhật lại mục Cần làm ngay.

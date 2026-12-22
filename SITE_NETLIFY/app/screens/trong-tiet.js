@@ -20,12 +20,19 @@
   if(lesson.lesson_date!==api.today())return fail('Chỉ ghi nhận tiết học trong ngày hôm nay. Tiết đã qua xem trong Báo cáo.');
   const day=api.dayNo(lesson.lesson_date),code=c.profile?.teacher_code||'';
   const inTkb=c.entries.some(e=>e.teacher_code===code&&code&&+e.day_no===day&&+e.period_no===lesson.period_no&&e.class_code===lesson.class_code&&e.subject===lesson.subject&&(!e.status||e.status==='Học'));
-  if(!inTkb)return fail('Tiết này không có trong TKB của bạn hôm nay. Nếu dạy thay, vào Tôi → Công cụ chuyên sâu để mở tiết thủ công.');
+  if(!inTkb)return fail('Tiết này không có trong TKB của bạn hôm nay. Nếu cần ghi tiết ngoài TKB, vào Tôi → Công cụ chuyên sâu.');
 
   // Luân chuyển chỗ hằng tuần (v108): chiếu sơ đồ gốc theo ngày học.
   const project=raw=>{if(!raw.confirmed||!raw.rotation?.enabled||!window.TranPhuSeatingRotation)return raw;const x=window.TranPhuSeatingRotation.project(raw.layout,raw.seats,raw.rotation,lesson.lesson_date);return {...raw,seats:x.seats,order:x.order};};
   // 1. Mở tiết: lưu trên máy ngay, không chờ máy chủ. Lấy danh sách/sơ đồ lớp từ bản đã lưu (đã tải sẵn ở Hôm nay).
   const known=await api.knownSession(lesson); // undefined: chưa biết; null: tiết mới hôm nay; object: tiết đã mở trước đó
+  // Tiết chưa tới giờ (sớm hơn 15 phút) và chưa mở: hỏi trước, vì vào tiết là máy chủ ghi nhận tiết đã mở.
+  if(!known&&time&&api.nowMinutes()<time.startMin-15&&!(await api.pendingOps()).some(o=>o.kind==='open'&&o.userId===c.user.id&&o.lesson.class_code===lesson.class_code&&o.lesson.lesson_date===lesson.lesson_date&&+o.lesson.period_no===lesson.period_no)){
+   if(!isCurrent())return;
+   view.innerHTML='<div class="card empty-state"><p><b>Tiết '+esc(lesson.period_no)+' bắt đầu lúc '+esc(time.start)+'.</b></p><p>Bạn muốn mở tiết ngay bây giờ?</p><button type="button" id="openEarly" class="btn primary block">Mở tiết</button><a class="btn block" style="margin-top:10px" href="#/hom-nay">Về Hôm nay</a></div>';
+   await new Promise(resolve=>{view.querySelector('#openEarly').onclick=resolve;});
+   if(!isCurrent())return;
+  }
   let openOp,cls;
   try{[openOp,cls]=await Promise.all([api.queue('open',api.envelope(c,lesson)),api.classData(c,lesson,{onUpdate:fresh=>{cls=project(fresh);setPeople();if(isCurrent())paint();}})]);}
   catch(error){if(isCurrent())window.V7.errorView(view,error);return;}
@@ -112,8 +119,11 @@
    if(result.withdrawnObservation)gone.add(result.withdrawnObservation.id);
    opStarted.delete(op.id);syncPill();saveLocal();
   };
+  // Máy chủ báo danh sách lớp đã đổi khi đang ở trong tiết: hiện danh sách mới để giáo viên xem lại rồi bấm Xong.
+  const onClass=e=>{if(e.detail?.cls!==lesson.class_code||!isCurrent())return;cls=project(e.detail.value);roster=new Set();setPeople(lastState);if(session.id&&!session._pending)loadState();else paint();};
+  addEventListener('v7:class-changed',onClass);
   addEventListener('tranphu:sync-applied',onApplied);addEventListener('popstate',onPop);
-  const cleanup=()=>{removeEventListener('tranphu:sync-applied',onApplied);removeEventListener('popstate',onPop);removeEventListener('hashchange',cleanup);clearInterval(ticker);document.body.classList.remove('fit');};
+  const cleanup=()=>{removeEventListener('tranphu:sync-applied',onApplied);removeEventListener('popstate',onPop);removeEventListener('v7:class-changed',onClass);removeEventListener('hashchange',cleanup);clearInterval(ticker);document.body.classList.remove('fit');};
   addEventListener('hashchange',cleanup);
   const ticker=setInterval(()=>{if(!isCurrent())return cleanup();syncPill();},1000);
   // Chỉ báo "chờ gửi" khi mất mạng hoặc gửi lâu hơn 4 giây; bình thường giáo viên không phải đợi gì.

@@ -2,7 +2,7 @@
 (()=>{'use strict';
  const $=id=>document.getElementById(id),api=()=>window.V7Api;
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const VERSION='110';
+ const VERSION='111';
  const FILES={'huong-dan':'toi','hoc-sinh':'lop','ho-tro':'lop','so-do':'lop','dang-nhap':'dang-nhap','doi-mat-khau':'dang-nhap','hom-nay':'hom-nay','tiet':'trong-tiet','tkb':'tkb','lop':'lop','toi':'toi','viec':'viec','xep-cho':'xep-cho','bao-cao':'bao-cao'};
  const screens={},loading=new Map();
  const ICONS={
@@ -92,7 +92,7 @@
  window.addEventListener('hashchange',render);
  window.addEventListener('online',band);window.addEventListener('offline',band);
  // Thao tác máy chủ không nhận (xung đột, quá ngày): báo ngay một lần, chi tiết ở mục Tôi. Bản ghi vẫn giữ trên máy.
- let blockedSeen=new Set();window.addEventListener('v7:pump-idle',e=>{const fresh=(e.detail?.blocked||[]).filter(o=>!blockedSeen.has(o.id));for(const o of fresh)blockedSeen.add(o.id);if(fresh.length)toast(fresh.length+' thao tác cần kiểm tra lại: '+(fresh[0].error||'')+' Xem ở mục Tôi.',7000);});
+ let blockedSeen=new Set();window.addEventListener('v7:pump-idle',e=>{const fresh=(e.detail?.blocked||[]).filter(o=>!blockedSeen.has(o.id));for(const o of fresh)blockedSeen.add(o.id);if(fresh.length)toast(fresh.length+' mục chưa lưu được. Vào Tôi để xử lý.',5000);});
  window.addEventListener('tranphu:outbox-changed',band);window.addEventListener('v7:net',band);
  // Dữ liệu làm mới ngầm có thay đổi (TKB mới, phân lớp mới) thì vẽ lại màn đang xem, trừ màn Trong tiết.
  window.addEventListener('v7:boot-refreshed',e=>{band();const {name}=route();if(e.detail?.changed&&['hom-nay','tkb','lop','viec','toi'].includes(name))render();});

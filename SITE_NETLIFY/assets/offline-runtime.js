@@ -52,6 +52,8 @@
   try{const result=await write(op);await ack(op,result);return {result,op};}
   catch(error){await defer(op,error);if(retryable(error))return {pending:true,op};throw error;}
  }
+ // Bỏ một mục đang giữ trên máy (không đụng dữ liệu máy chủ). Mục đang gửi thì không bỏ.
+ async function discard(id){if(inFlight.has(id))return false;await request('queue','readwrite',s=>s.delete(id));channel?.postMessage({account:account()});paint();return true;}
  function currentIdentity(){return window.TkbAuth?.cachedUser?.()?.id||window.TkbAuth?.session?.user?.id||null;}
  const checked=async query=>{const r=await query;if(r.error)throw Object.assign(r.error,{status:r.status});return r.data;};
  async function ensureLesson(op,client){
@@ -154,5 +156,5 @@
  window.addEventListener('online',()=>{healthy=true;paint();flush({force:true});window.dispatchEvent(new Event('tranphu:retry-connection'));});window.addEventListener('offline',()=>{healthy=false;paint();});
  window.addEventListener('focus',()=>{paint();flush();});document.addEventListener('visibilitychange',()=>{if(!document.hidden){paint();flush();}});
  navigator.serviceWorker?.addEventListener('message',event=>{if(event.data?.type==='TRANPHU_UPDATE_READY'){updateReady=true;paint();}});
- window.TranPhuOffline=Object.freeze({timedFetch,timeout,retryable,configure,cacheGet,cachePut,cacheRemove,list,run,flush,paint,clearSnapshots,shouldQueue:()=>!healthy||navigator.onLine===false,setStale:value=>{stale=value;paint();},networkOk:()=>{healthy=true;storageError='';paint();}});
+ window.TranPhuOffline=Object.freeze({timedFetch,timeout,retryable,configure,cacheGet,cachePut,cacheRemove,list,discard,run,flush,paint,clearSnapshots,shouldQueue:()=>!healthy||navigator.onLine===false,setStale:value=>{stale=value;paint();},networkOk:()=>{healthy=true;storageError='';paint();}});
 })();

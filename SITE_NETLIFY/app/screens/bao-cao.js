@@ -15,28 +15,30 @@
   if(!cls){view.innerHTML='<div class="card empty-state">Chưa có lớp để báo cáo.</div>';return;}
   if(params.period==='week')period='week';const today=api.today();
   view.innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
-  let cal=null,students=[],report=[],obs=[],problem='',d1,d2;
+  let cal=null,students=[],report=[],obs=[],lessons=[],problem='',d1,d2;
   async function load(){
    [d1,d2]=range(cal,today);
    try{
-    [students,report,obs]=await Promise.all([
+    [students,report,obs,lessons]=await Promise.all([
      api.client().from('v4_students').select('id,student_code,full_name,active').eq('school_year',c.year).eq('class_code',cls).order('full_name').then(r=>{if(r.error)throw r.error;return r.data;}),
-     api.attendanceReport(c,cls,d1,d2),api.observationsRange(c,cls,d1,d2)]);problem='';
-   }catch(error){students=[];report=[];obs=[];problem=api.plain(error);}
+     api.attendanceReport(c,cls,d1,d2),api.observationsRange(c,cls,d1,d2),api.completion(c,cls,d1,d2)]);problem='';
+   }catch(error){students=[];report=[];obs=[];lessons=[];problem=api.plain(error);}
   }
   cal=await api.calendar(c);await load();if(!isCurrent())return;
   const name=id=>students.find(s=>s.id===id)?.full_name||'Học sinh';
   function paint(){
-   const sum=k=>report.reduce((t,r)=>t+Number(r[k]||0),0),confirmed=sum('confirmed'),present=sum('present');
+   const sum=k=>report.reduce((t,r)=>t+Number(r[k]||0),0),
+    // Tỉ lệ chỉ tính tiết đã bấm Xong: tiết mới ghi vài em vắng mà tính vào sẽ ra 0%.
+    closed=lessons.filter(api.finished),open=lessons.filter(l=>!api.finished(l)&&+l.confirmed>0).length,confirmed=closed.reduce((t,l)=>t+Number(l.confirmed),0),present=closed.reduce((t,l)=>t+Number(l.confirmed)-Number(l.absent)-Number(l.late)-Number(l.excused),0);
    const rate=confirmed?Math.round(present*1000/confirmed)/10:null;
    const byStudent=(cat)=>{const m=new Map();for(const o of obs)if(o.category===cat){const x=m.get(o.student_id)||{n:0,codes:new Map()};x.n++;x.codes.set(o.behavior_code,(x.codes.get(o.behavior_code)||0)+1);m.set(o.student_id,x);}return [...m.entries()].sort((a,b)=>b[1].n-a[1].n);};
    const top=(cat,label,tag)=>{const list=byStudent(cat);return `<h3 class="small muted" style="margin:10px 0 4px">${label} (${list.reduce((t,[,x])=>t+x.n,0)} lượt)</h3>`+(list.length?`<ul class="list">${list.map(([id,x])=>`<li><button type="button" class="row-btn" data-student="${id}"><span class="main"><b>${esc(name(id))}</b><small>${esc([...x.codes.entries()].map(([k,n])=>k+(n>1?' ×'+n:'')).join(', '))}</small></span><span class="tag ${tag}">${x.n}</span></button></li>`).join('')}</ul>`:'<p class="note">Không có.</p>');};
    const absent=report.filter(r=>+r.absent||+r.late||+r.excused).sort((a,b)=>(+b.absent)-(+a.absent)||(+b.late)-(+a.late));
    view.innerHTML=`<div class="seg" role="group" aria-label="Kỳ báo cáo">${[['week','Tuần'],['month','Tháng'],['semester','Học kỳ']].map(([k,l])=>`<button type="button" data-period="${k}" aria-pressed="${period===k}">${l}</button>`).join('')}</div>
    <p class="note">Từ ${api.dmy(d1)} đến ${api.dmy(d2)}</p>${problem?`<div class="card note" role="status">${esc(problem)}</div>`:''}
-   <section class="card"><h2>Chuyên cần</h2><p class="big" style="margin:0">${rate===null?'Chưa có tiết điểm danh':rate+'% có mặt'}</p>
+   <section class="card"><h2>Chuyên cần</h2><p class="big" style="margin:0">${rate===null?'Chưa có tiết điểm danh xong':rate+'% có mặt'}</p>
    ${rate===null?'':`<div style="height:10px;border-radius:6px;background:var(--absent-bg);overflow:hidden;margin:8px 0"><div style="height:100%;width:${rate}%;background:var(--good)"></div></div>`}
-   <div class="counts"><span class="absent">Vắng ${sum('absent')}</span><span class="late">Muộn ${sum('late')}</span><span class="excused">Có phép ${sum('excused')}</span><span>${confirmed} lượt điểm danh</span></div>
+   <div class="counts"><span class="absent">Vắng ${sum('absent')}</span><span class="late">Muộn ${sum('late')}</span><span class="excused">Có phép ${sum('excused')}</span><span>${confirmed} lượt điểm danh</span></div>${open?`<p class="note">Còn ${open} tiết chưa bấm Xong, chưa tính vào tỉ lệ.</p>`:''}
    ${absent.length?`<ul class="list">${absent.map(r=>`<li><button type="button" class="row-btn" data-student="${r.student_id}"><span class="main"><b>${esc(name(r.student_id))}</b><small>Vắng ${+r.absent} · Muộn ${+r.late} · Có phép ${+r.excused}</small></span></button></li>`).join('')}</ul>`:'<p class="note">Không em nào vắng hoặc muộn.</p>'}</section>
    <section class="card"><h2>Nổi bật</h2>${top('positive','Ghi nhận tốt','now')}${top('concern','Cần nhắc','warn')}<p class="note">Ghi nhận chỉ để theo dõi, không phải điểm hay xếp loại.</p></section>`;
   }
