@@ -1,10 +1,10 @@
 /* Bản 7 — Báo cáo lớp: tự tải khi mở; Tuần (mặc định) · Tháng · Học kỳ; nút Xuất. */
 (()=>{'use strict';
  const {esc,setTop,sheet,toast}=window.V7,api=window.V7Api;
- let period='week';
+ let period='week',back=0; // back: lùi mấy tuần hoặc mấy tháng so với hiện tại
  function range(cal,today){
-  if(period==='week')return [api.weekStart(today),today];
-  if(period==='month')return [today.slice(0,8)+'01',today];
+  if(period==='week'){const d=api.addDays(api.weekStart(today),-7*back);return [d,back?api.addDays(d,6):today];}
+  if(period==='month'){const m=n=>{const d=new Date(Date.UTC(+today.slice(0,4),+today.slice(5,7)-1-back+n,1));return d.toISOString().slice(0,10);};return [m(0),back?api.addDays(m(1),-1):today];}
   const s1=cal?.semester1_start||(Number(today.slice(5,7))>=8?today.slice(0,4):String(+today.slice(0,4)-1))+'-09-05',s2=cal?.semester2_start;
   return [s2&&today>=s2?s2:s1,today];
  }
@@ -13,7 +13,7 @@
   const cls=params.c||api.homeroom(c)[0]||api.myClasses(c)[0]||'';
   setTop({title:'Báo cáo lớp '+cls,back:()=>window.V7.go('lop',{c:cls}),right:'<button type="button" id="export" class="btn small">Xuất ▾</button>'});
   if(!cls){view.innerHTML='<div class="card empty-state">Chưa có lớp để báo cáo.</div>';return;}
-  if(params.period==='week')period='week';const today=api.today();
+  if(params.period==='week')period='week';back=0;const today=api.today();
   view.innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
   let cal=null,students=[],report=[],obs=[],lessons=[],problem='',d1,d2;
   async function load(){
@@ -35,6 +35,7 @@
    const top=(cat,label,tag)=>{const list=byStudent(cat);return `<h3 class="small muted" style="margin:10px 0 4px">${label} (${list.reduce((t,[,x])=>t+x.n,0)} lượt)</h3>`+(list.length?`<ul class="list">${list.map(([id,x])=>`<li><button type="button" class="row-btn" data-student="${id}"><span class="main"><b>${esc(name(id))}</b><small>${esc([...x.codes.entries()].map(([k,n])=>k+(n>1?' ×'+n:'')).join(', '))}</small></span><span class="tag ${tag}">${x.n}</span></button></li>`).join('')}</ul>`:'<p class="note">Không có.</p>');};
    const absent=report.filter(r=>+r.absent||+r.late||+r.excused).sort((a,b)=>(+b.absent)-(+a.absent)||(+b.late)-(+a.late));
    view.innerHTML=`<div class="seg" role="group" aria-label="Kỳ báo cáo">${[['week','Tuần'],['month','Tháng'],['semester','Học kỳ']].map(([k,l])=>`<button type="button" data-period="${k}" aria-pressed="${period===k}">${l}</button>`).join('')}</div>
+   ${period==='semester'?'':`<div class="seg" role="group" aria-label="Chọn kỳ"><button type="button" data-move="-1">‹ ${period==='week'?'Tuần':'Tháng'} trước</button><button type="button" data-move="1" ${back?'':'disabled'}>${period==='week'?'Tuần':'Tháng'} sau ›</button></div>`}
    <p class="note">Từ ${api.dmy(d1)} đến ${api.dmy(d2)}</p>${problem?`<div class="card note" role="status">${esc(problem)}</div>`:''}
    <section class="card"><h2>Chuyên cần</h2><p class="big" style="margin:0">${rate===null?'Chưa có tiết điểm danh xong':rate+'% có mặt'}</p>
    ${rate===null?'':`<div style="height:10px;border-radius:6px;background:var(--absent-bg);overflow:hidden;margin:8px 0"><div style="height:100%;width:${rate}%;background:var(--good)"></div></div>`}
@@ -44,7 +45,7 @@
   }
   view.onclick=async e=>{
    const b=e.target.closest('button');if(!b)return;
-   if(b.dataset.period){if(view.getAttribute('aria-busy')==='true')return;view.setAttribute('aria-busy','true');document.getElementById('export').disabled=true;period=b.dataset.period;view.insertAdjacentHTML('afterbegin','<div class="skel"></div>');await load();view.removeAttribute('aria-busy');if(isCurrent()){document.getElementById('export').disabled=false;paint()}return;}
+   if(b.dataset.period||b.dataset.move){if(view.getAttribute('aria-busy')==='true')return;view.setAttribute('aria-busy','true');document.getElementById('export').disabled=true;if(b.dataset.period){period=b.dataset.period;back=0;}else back=Math.max(0,back-Number(b.dataset.move));view.insertAdjacentHTML('afterbegin','<div class="skel"></div>');await load();view.removeAttribute('aria-busy');if(isCurrent()){document.getElementById('export').disabled=false;paint()}return;}
    if(b.dataset.student){const id=b.dataset.student,r=report.find(x=>x.student_id===id),list=obs.filter(o=>o.student_id===id);
     await sheet({title:name(id),body:`<p class="muted">${api.dmy(d1)} – ${api.dmy(d2)}</p>${r?`<p>Có mặt ${+r.present} · Vắng ${+r.absent} · Muộn ${+r.late} · Có phép ${+r.excused} (trên ${+r.confirmed} lượt điểm danh)</p>`:''}${list.length?'<ul class="list">'+list.map(o=>`<li><span class="main"><b>${esc(o.behavior_code)}</b><small>${esc(api.dm(String(o.observed_at).slice(0,10)))}</small></span></li>`).join('')+'</ul>':'<p class="note">Không có ghi nhận.</p>'}`});}
   };

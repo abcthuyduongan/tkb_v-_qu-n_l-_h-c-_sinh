@@ -1,4 +1,4 @@
-# TKB Trần Phú · Bản 7 · v111
+# TKB Trần Phú · Bản 7 · v114
 
 Trang chủ, /app/ và /giao-vien/ cùng mở giao diện mới. Công cụ chuyên sâu ở /giao-vien/cong-cu.html. Chỉ công khai SITE_NETLIFY qua cấu hình netlify.toml.
 

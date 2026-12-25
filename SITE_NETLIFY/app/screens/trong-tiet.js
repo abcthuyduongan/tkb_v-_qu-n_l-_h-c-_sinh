@@ -43,7 +43,7 @@
   const lessonKey='v7-lesson:'+c.year+'|'+lesson.class_code+'|'+lesson.lesson_date+'|'+lesson.period_no;
   const server=new Map(),local=new Map(),lastOp=new Map(),opStarted=new Map(),chains=new Map();
   let roster=new Set(),people=[],names=new Map();
-  let review=null,reviewOp=null,observations=[],taught=null,planned=null,taughtOn=false,typed=null;
+  let review=null,reviewOp=null,observations=[],taught=null,planned=null,plannedPart='',taughtOn=false,typed=null;
   let ready=known===null,loadError='',readOnly=!!session.ended_at;
   let mode='absent',page=0,cat='positive',editTaught=false,leaving=false,partial=false;
   // Mỗi bước vào sâu là một nấc lịch sử, nên nút Back của điện thoại lùi đúng một bước: nhãn → chọn em → đánh giá → điểm danh → Hôm nay.
@@ -107,7 +107,7 @@
   }
   if(!ready)loadState();
   // Bài theo PPCT để đánh dấu "Đã dạy bài này" (tải ngầm).
-  api.ppct(c,[{...lesson,day_no:day}]).then(rows=>{planned=rows?.[0]?.ppct?.title||'';if(isCurrent()&&step===2&&!editTaught)paint();}).catch(()=>{planned='';});
+  api.ppct(c,[{...lesson,day_no:day}]).then(rows=>{planned=rows?.[0]?.ppct?.title||'';plannedPart=api.lessonPart(rows?.[0]?.ppct);if(isCurrent()&&step===2&&!editTaught)paint();}).catch(()=>{planned='';});
   // Máy chủ xác nhận từng thao tác: cập nhật bản gốc, không vẽ lại cả màn nếu không cần.
   const onApplied=e=>{
    const {op,result}=e.detail||{};if(!op||!result||!same(op)||!isCurrent())return;
@@ -167,7 +167,7 @@
   function taughtHtml(){
    if(editTaught)return `<div class="line"><label class="field" style="flex:1;margin:0"><span class="sr">Tên bài đã dạy</span><input id="taughtLabel" maxlength="300" placeholder="Tên bài đã dạy" value="${esc(typed??taught?.lesson_label??planned??'')}"></label><button type="button" id="taughtBtn" class="btn small">Lưu</button></div>`;
    const on=!!taught||taughtOn,label=taught?.lesson_label||planned;
-   return `<div class="line"><button type="button" id="taughtToggle" class="chip one" aria-pressed="${on}" ${taught||readOnly?'disabled':''}>${label?(on?'✓ ':'')+'Đã dạy: '+esc(label):'Bài đã dạy'}</button>${readOnly?'':'<button type="button" id="taughtEdit" class="btn small ghost">'+(label?'Sửa':'Nhập')+'</button>'}</div>`;
+   return `<div class="line"><button type="button" id="taughtToggle" class="chip one" aria-pressed="${on}" ${taught||readOnly?'disabled':''}>${label?(on?'✓ ':'')+'Đã dạy: '+esc(label+(plannedPart&&label===planned?' ('+plannedPart+')':'')):'Bài đã dạy'}</button>${readOnly?'':'<button type="button" id="taughtEdit" class="btn small ghost">'+(label?'Sửa':'Nhập')+'</button>'}</div>`;
   }
   function paint(){
    $title.querySelector('.sub')?.replaceChildren(headSub(people.length));

@@ -59,6 +59,7 @@
  const option=x=>'<option>'+esc(x)+'</option>';
  const button=(label,id)=>'<button class="btn block" type="button" id="'+id+'">'+label+'</button>';
  const status=(el,error)=>el.textContent=api.plain(error);
+ const plain=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
  const genders=['Chưa rõ','Nam','Nữ','Khác'];
  const roster=(c,cls)=>checked(api.client().from('v4_students').select('id,student_code,full_name,gender,birth_date,active').eq('school_year',c.year).eq('class_code',cls).order('full_name'));
  function screen(key,title,start){
@@ -75,7 +76,9 @@
   v.innerHTML='<section class="card"><div class="tiles">'+button('Thêm học sinh','addStudent')+(c.admin?button('Nhập Excel','importStudents'):'')+'</div><label class="field">Tìm theo tên hoặc mã<input type="search" id="searchRoster"></label><p class="note" id="found"></p><ul class="list" id="roster"></ul></section>';
   const find=v.querySelector('#searchRoster');
   function filter(){
-   const rows=list.filter(s=>(s.full_name+' '+s.student_code).toLowerCase().includes(find.value.trim().toLowerCase()));
+   const typed=find.value.trim().toLowerCase(),key=plain(typed),marks=key!==typed.normalize('NFC');
+   // Gõ không dấu thì tìm không dấu; gõ có dấu thì phải đúng dấu.
+   const rows=list.filter(s=>{const text=(s.full_name+' '+s.student_code).toLowerCase().normalize('NFC');return marks?text.includes(typed.normalize('NFC')):plain(text).includes(key);});
    v.querySelector('#found').textContent=rows.length+' học sinh';
    v.querySelector('#roster').innerHTML=rows.map(s=>'<li><button class="row-btn" data-edit="'+esc(s.id)+'"><span class="main"><b>'+esc(s.full_name)+'</b><small>'+esc(s.student_code)+(s.active?'':' · Đã nghỉ')+'</small></span>Sửa</button></li>').join('');
   }
@@ -86,10 +89,17 @@
    if(!btn.dataset.edit&&btn.id!=='addStudent')return;
    const old=list.find(s=>s.id===btn.dataset.edit);
    v.onclick=null;
-   v.innerHTML='<form class="card"><h2>'+(old?'Sửa học sinh':'Thêm học sinh')+'</h2><label class="field">Mã học sinh<input required name="code" maxlength="50" '+(old?'readonly':'')+'></label><label class="field">Họ và tên<input required minlength="2" maxlength="120" name="fullname"></label><label class="field">Giới tính<select name="sex">'+genders.map(option).join('')+'</select></label><label class="field">Ngày sinh<input type="date" name="born" min="1900-01-01" max="'+api.today()+'"></label><p role="alert"></p><button class="btn primary block">Lưu học sinh</button>'+button('Hủy','cancel')+'</form>';
+   v.innerHTML='<form class="card"><h2>'+(old?'Sửa học sinh':'Thêm học sinh')+'</h2><label class="field">Mã học sinh<input required name="code" maxlength="50" '+(old?'readonly':'')+'></label><label class="field">Họ và tên<input required minlength="2" maxlength="120" name="fullname"></label><label class="field">Giới tính<select name="sex">'+genders.map(option).join('')+'</select></label><label class="field">Ngày sinh<input type="date" name="born" min="1900-01-01" max="'+api.today()+'"></label><p role="alert"></p>'+(old&&!old.active?'<p class="note">Em này đã nghỉ. Khôi phục trước khi sửa.</p>':'<button class="btn primary block">Lưu học sinh</button>')+(old?button(old.active?'Cho nghỉ học':'Khôi phục','status'):'')+button('Hủy','cancel')+'</form>';
    const form=v.querySelector('form'),f=form.elements;
    f.code.value=old?.student_code||'';f.fullname.value=old?.full_name||'';f.sex.value=old?.gender||genders[0];f.born.value=old?.birth_date||'';
    f.cancel.onclick=render;
+   if(old)f.status.onclick=async()=>{
+    const on=!old.active,label=on?'Khôi phục':'Cho nghỉ học';if(form.inert)return;
+    if(!await sheet({title:label+': '+old.full_name+'?',body:'<p>'+(on?'Em trở lại danh sách lớp '+esc(cls)+'. Cần xếp chỗ và chốt lại sơ đồ.':'Em ra khỏi danh sách điểm danh và chỗ ngồi. Điểm danh, nhận xét cũ vẫn giữ, có thể khôi phục. Cần chốt lại sơ đồ.')+'</p>',actions:[{label,value:true,kind:on?'primary':'danger'}]})||!live())return;
+    form.inert=true;
+    try{await call('v4_set_student_active',{student:old.id,enabled:on});if(live()){toast(on?'Đã khôi phục.':'Đã cho nghỉ học.');render()}}
+    catch(err){status(form.querySelector('[role=alert]'),err)}finally{form.inert=false}
+   };
    form.onsubmit=async e=>{e.preventDefault();if(form.inert)return;form.inert=true;
     try{await call('v4_save_student',{code:f.code.value.trim(),fullname:f.fullname.value.trim(),sex:f.sex.value,born:f.born.value||null,student:old?.id||null,expected:old?{full_name:old.full_name,gender:old.gender,birth_date:old.birth_date||null,active:old.active}:null});
      if(live()){toast('Đã lưu học sinh.');render()}

@@ -24,6 +24,21 @@
   pending.set(id,task);return task;
  }
  function reference(status,notice,extra={}){return {status,source:'plan',notice,...extra};}
+ // Bài dạy nhiều tiết: đây là tiết thứ mấy và nội dung riêng của tiết đó (cột GhiChu: "Tiết 1 (PPCT 3): … | Tiết 2 (PPCT 4): …").
+ // Gồm cả cách nhập mỗi tiết một dòng: các dòng liền nhau cùng tên là một bài.
+ function portion(doc,lesson,period){
+  const own=window.CurriculumModel.periods(lesson.TietPPCT);let list=own;
+  if(own.length===1){
+   const same=new Set(doc.lessons.filter(l=>norm(l.TenBai)===norm(lesson.TenBai)).flatMap(l=>window.CurriculumModel.periods(l.TietPPCT)));
+   let a=period,b=period;while(same.has(a-1))a--;while(same.has(b+1))b++;list=Array.from({length:b-a+1},(_,i)=>a+i);
+  }
+  const part=list.indexOf(period)+1;let content='';
+  for(const piece of String(lesson.GhiChu||'').split('|')){
+   const m=piece.trim().match(/^Tiết\s+(\d+)\s*(?:\(PPCT\s*(\d+)\))?\s*:\s*(.+)$/iu);
+   if(m&&(m[2]?Number(m[2])===period:Number(m[1])===part)){content=m[3].trim();break;}
+  }
+  return {part,parts:list.length,content};
+ }
  function withRows(report,assign,ppct_state,ppct_notice){return {...report,sessions:(report.sessions||[]).map(s=>({...s,ppct:assign(s)})),scheduled:(report.scheduled||[]).map(s=>({...s,ppct:assign(s)})),ppct_state,ppct_notice};}
  async function enrich(report,c,{force=false,isCurrent=()=>true}={}){
   if(!report||!c?.userId||!c.client||c.demo)return report;
@@ -54,7 +69,7 @@
     const day=new Date(s.lesson_date+'T12:00:00Z').getUTCDay(),hits=result.schedule.filter(item=>Number(item.Tuan)===week&&Number(item.Thu)===(day===0?8:day+1)&&Number(item.TietTKB)===Number(s.period_no)&&norm(item.Lop)===norm(s.class_code));
     if(hits.length!==1)return unmapped(hits.length>1?'Đã có PPCT; cần đối chiếu các bài trùng ô lịch.':'Đã có PPCT; chưa đối chiếu được bài vào tiết này.');
     const hit=hits[0],lesson=doc.lessons.find(l=>l.MaBai===hit.MaBai);if(!lesson?.TenBai)return unmapped('Đã có PPCT; danh mục bài cần được kiểm tra.');
-    matches++;return reference('matched','Bài theo PPCT đang công bố; chưa phải xác nhận bài thực tế đã dạy.',{...meta,period:Number(hit.TietPPCT),title:lesson.TenBai,week,lessonId:hit.MaBai,timetableVersionId:id});
+    matches++;return reference('matched','Bài theo PPCT đang công bố; chưa phải xác nhận bài thực tế đã dạy.',{...meta,period:Number(hit.TietPPCT),title:lesson.TenBai,...portion(doc,lesson,Number(hit.TietPPCT)),week,lessonId:hit.MaBai,timetableVersionId:id});
    };
    const output=withRows(report,assign,'ready','');
    output.ppct_state=errors?'partial':'ready';

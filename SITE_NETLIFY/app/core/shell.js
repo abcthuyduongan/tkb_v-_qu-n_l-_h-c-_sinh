@@ -2,7 +2,7 @@
 (()=>{'use strict';
  const $=id=>document.getElementById(id),api=()=>window.V7Api;
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const VERSION='111';
+ const VERSION='114';
  const FILES={'huong-dan':'toi','hoc-sinh':'lop','ho-tro':'lop','so-do':'lop','dang-nhap':'dang-nhap','doi-mat-khau':'dang-nhap','hom-nay':'hom-nay','tiet':'trong-tiet','tkb':'tkb','lop':'lop','toi':'toi','viec':'viec','xep-cho':'xep-cho','bao-cao':'bao-cao'};
  const screens={},loading=new Map();
  const ICONS={
@@ -66,7 +66,7 @@
  // Bản phần mềm mới đã cài xong: tự nạp lại ở lần chuyển màn kế tiếp, không cắt ngang khi đang trong tiết.
  let updateReady=false;const SAFE=['hom-nay','tkb','lop','toi','viec','bao-cao'];
  function applyUpdate(name){if(!updateReady||!SAFE.includes(name)||document.querySelector('.sheet-back')||navigator.onLine===false)return false;updateReady=false;location.reload();return true;}
- let generation=0;
+ let generation=0,shownDay='';
  async function render(){
   const {name,params}=route();if(applyUpdate(name))return;const id=++generation,view=$('view');
   try{
@@ -79,7 +79,7 @@
     ctx=await api().boot(user);if(id!==generation)return;
     if(!ctx.admin&&name==='viec')return go('hom-nay');if(ctx.admin&&name==='hom-nay')return go('viec');
    }
-   const screen=await load(name);if(id!==generation)return;
+   const screen=await load(name);if(id!==generation)return;shownDay=api().today();
    document.body.classList.toggle('full',!!screen.full);document.body.classList.toggle('no-auth',!user);
    $('tabs').hidden=!user||!!screen.full||name==='doi-mat-khau';if(user&&ctx)tabs(ctx,screen.tab||name);
    if(!user||name==='doi-mat-khau')$('top').hidden=true;
@@ -90,6 +90,8 @@
  window.V7={excel,screens,load,go,render,toast,sheet,setTop,esc,fontSize,band,errorView,register:(name,screen)=>{screens[name]=screen;}};
  fontSize();
  window.addEventListener('hashchange',render);
+ // Mở lại ứng dụng sang ngày khác: vẽ lại màn đang xem theo ngày mới (trừ khi đang trong tiết hoặc đang nhập).
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&shownDay&&api().today()!==shownDay&&['tkb','lop','bao-cao'].includes(route().name)&&!document.querySelector('.sheet-back'))render();});
  window.addEventListener('online',band);window.addEventListener('offline',band);
  // Thao tác máy chủ không nhận (xung đột, quá ngày): báo ngay một lần, chi tiết ở mục Tôi. Bản ghi vẫn giữ trên máy.
  let blockedSeen=new Set();window.addEventListener('v7:pump-idle',e=>{const fresh=(e.detail?.blocked||[]).filter(o=>!blockedSeen.has(o.id));for(const o of fresh)blockedSeen.add(o.id);if(fresh.length)toast(fresh.length+' mục chưa lưu được. Vào Tôi để xử lý.',5000);});

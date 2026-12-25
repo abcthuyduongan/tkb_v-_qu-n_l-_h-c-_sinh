@@ -340,11 +340,15 @@
 
  /* ---------- TKB ---------- */
  async function ppct(c,rows){
-  if(!window.TranPhuPersonalPpct)await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/assets/personal-ppct.js?v=97';s.onload=resolve;s.onerror=()=>reject(Error('Chưa tải được PPCT.'));document.head.append(s);});
+  if(!window.TranPhuPersonalPpct)await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/assets/personal-ppct.js?v=113';s.onload=resolve;s.onerror=()=>reject(Error('Chưa tải được PPCT.'));document.head.append(s);});
   const context={userId:c.user.id,client:sb(),year:c.year,profile:c.profile,timetableVersion:c.version,timetableEntries:c.entries,classes:myClasses(c),homeroomClasses:homeroom(c)};
   const report=await window.TranPhuPersonalPpct.enrich({sessions:[],scheduled:rows.map(r=>({...r,version:{id:c.version?.id},version_id:c.version?.id,timetable_version_id:c.version?.id,source:'tkb'}))},context);
   return report.scheduled||[];
  }
+
+ // Bài dạy nhiều tiết thì ghi rõ tiết thứ mấy, để hai tiết không hiện y hệt nhau.
+ const lessonPart=p=>p?.title&&p.parts>1&&p.part?'tiết '+p.part+'/'+p.parts:'';
+ const lessonName=p=>p?.title?p.title+(lessonPart(p)?' ('+lessonPart(p)+')':''):'';
 
  /* ---------- Bài đã dạy (module41) ---------- */
  async function lessonPpct(session){if(!session?.id||session._pending)return null;return data(sb().from('v4_session_ppct').select('*').eq('session_id',session.id).maybeSingle()).catch(()=>null);}
@@ -385,5 +389,5 @@
 
  async function feedback(name,text){return data(sb().rpc('v4_submit_feedback',{p_sender_name:name,p_sender_role:'Giáo viên',p_contact_info:'',p_category:'other',p_content:text}));}
 
- window.V7Api=Object.freeze({today,nowMinutes,addDays,dayNo,weekStart,dm,dmy,weekday,minutes,plain,session,signIn,signOut,changePassword,boot,ctx,homeroom,myClasses,plan,timeOf,todaySessions,openAlerts,envelope,durable,classData,lessonState,pendingOps,ppct,feedback,client:sb,accounts,lessonPpct,confirmPpct,seating,applySeating,confirmLayout,calendar,attendanceReport,completion,finished,observationsRange,discard:id=>off().discard(id),queue,pump,ack,shortNames,withdraw,reloadAll,queueTaught,saveLesson,savedSessions,viewGet,viewPut,dropClass,knownSession,prefetchClasses,net:()=>net});
+ window.V7Api=Object.freeze({today,nowMinutes,addDays,dayNo,weekStart,dm,dmy,weekday,minutes,plain,session,signIn,signOut,changePassword,boot,ctx,homeroom,myClasses,plan,timeOf,todaySessions,openAlerts,envelope,durable,classData,lessonState,pendingOps,ppct,feedback,client:sb,accounts,lessonPpct,confirmPpct,seating,applySeating,confirmLayout,calendar,attendanceReport,completion,finished,observationsRange,discard:id=>off().discard(id),queue,pump,ack,shortNames,withdraw,reloadAll,queueTaught,saveLesson,lessonPart,lessonName,savedSessions,viewGet,viewPut,dropClass,knownSession,prefetchClasses,net:()=>net});
 })();

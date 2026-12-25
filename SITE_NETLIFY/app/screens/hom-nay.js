@@ -2,16 +2,17 @@
 (()=>{'use strict';
  const {esc,setTop,go}=window.V7,api=window.V7Api;
  const once=new Map();const memo=(key,make)=>{const x=once.get(key);if(x&&Date.now()-x.at<300000)return x.p;const p=make();once.set(key,{at:Date.now(),p});p.catch(()=>once.delete(key));return p;};
- let timer=0,last=null; // last: lần tải gần nhất (tiết đã mở, em cần quan tâm) để vẽ ngay khi quay lại màn
+ let timer=0,last=null,stopClock=null; // last: lần tải gần nhất (tiết đã mở, em cần quan tâm) để vẽ ngay khi quay lại màn
  const lessonLink=s=>'#/tiet?'+new URLSearchParams({c:s.class_code,p:s.period_no,s:s.subject,d:s.lesson_date}).toString();
  window.V7.register('hom-nay',{tab:'hom-nay',async render(view,params,c,{isCurrent}){
-  clearInterval(timer);
+  clearInterval(timer);stopClock?.();
   const date=api.today(),title=api.weekday(date).replace(/^./,x=>x.toUpperCase())+', '+api.dm(date);
   setTop({title:'Hôm nay',sub:title});
-  const plan=api.plan(c),now=api.nowMinutes();
+  let plan=api.plan(c),now=api.nowMinutes(),shown=null;
   // Chuẩn bị sẵn để Vào tiết mở tức thì: tải màn Trong tiết và danh sách, sơ đồ các lớp hôm nay.
   window.V7.load('tiet').catch(()=>{});api.prefetchClasses(c,(plan.slots||[]).map(s=>s.class_code));
   const paintWith=async(sessions,alerts,problem,loaded=true)=>{
+  shown=[sessions,alerts,problem,loaded];plan=api.plan(c);now=api.nowMinutes(); // giờ và tiết tính lại mỗi lần vẽ
   const opened=new Map(sessions.map(s=>[s.class_code+'|'+s.period_no,s]));
   const slots=plan.slots||[];
   // Đã xong: theo máy chủ, hoặc vừa bấm trên máy này và đang gửi.
@@ -56,7 +57,7 @@
   }
   if(focus&&view.querySelector('#enterLesson')){
    memo('bai|'+c.user.id+'|'+[focus.class_code,focus.period_no,focus.subject,date].join('|'),()=>api.ppct(c,[{...focus,day_no:api.dayNo(date)}])).then(rows=>{
-    const title=rows?.[0]?.ppct?.title;
+    const title=api.lessonName(rows?.[0]?.ppct);
     if(title&&isCurrent())view.querySelector('#enterLesson')?.insertAdjacentHTML('beforebegin','<p class="note">'+esc(title)+'</p>');
    }).catch(()=>{});
   }
@@ -72,6 +73,9 @@
   refresh();
   // Gửi xong thì cập nhật lại mục Cần làm ngay.
   const onIdle=()=>{if(isCurrent())refresh();else removeEventListener('v7:pump-idle',onIdle);};addEventListener('v7:pump-idle',onIdle);
-  timer=setInterval(()=>{if(!document.hidden&&isCurrent())refresh();else clearInterval(timer);},60000);
+  // Mỗi phút và mỗi lần mở lại ứng dụng: vẽ lại theo đồng hồ ngay (kể cả mất mạng), rồi tải số mới. Sang ngày khác thì mở lại màn.
+  const tick=()=>{if(!isCurrent())return stop();if(document.hidden)return;if(api.today()!==date)return window.V7.render();if(shown)paintWith(...shown);refresh();};
+  const stop=()=>{clearInterval(timer);document.removeEventListener('visibilitychange',tick);if(stopClock===stop)stopClock=null;};
+  stopClock=stop;timer=setInterval(tick,60000);document.addEventListener('visibilitychange',tick);
  }});
 })();

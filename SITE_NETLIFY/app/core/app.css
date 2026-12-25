@@ -176,6 +176,7 @@ body.fit .view{padding-top:10px;padding-bottom:84px}
 /* Thông báo nằm trên thanh tiêu đề, không che nút, tên học sinh hay bảng chọn. */
 .toast{position:fixed;left:50%;top:4px;transform:translateX(-50%);z-index:50;background:var(--ink);color:#fff;padding:6px 14px;border-radius:12px;font-weight:600;font-size:var(--fs-small);line-height:1.3;width:max-content;max-width:min(92vw,520px);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:0 0 0 1px rgb(255 255 255/.35)}
 .toast.on{opacity:1}
+form.card .btn.block+.btn.block{margin-top:12px}
 .skel{height:56px;border-radius:12px;background:linear-gradient(90deg,#EBEEF3,#F5F7FA,#EBEEF3);margin:0 0 10px}
 .empty-state{text-align:center;color:var(--muted);padding:12px 0}
 .toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px}
