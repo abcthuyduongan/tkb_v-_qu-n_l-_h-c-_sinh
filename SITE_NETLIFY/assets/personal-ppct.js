@@ -12,7 +12,7 @@
  const key=c=>[c.client?.supabaseUrl||window.TKB_CONFIG?.supabaseUrl||location.origin,c.userId,c.year,c.profile?.teacher_code,c.timetableVersion?.id,[...(c.classes||[])].sort().join(','),[...(c.homeroomClasses||[])].sort().join(',')].join('|');
  const bounded=promise=>window.TranPhuOffline?.timeout?window.TranPhuOffline.timeout(promise,8000):new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('PPCT chưa tải xong.')),8000);Promise.resolve(promise).then(value=>{clearTimeout(timer);resolve(value);},error=>{clearTimeout(timer);reject(error);});});
  async function read(query){const r=await bounded(query);if(r.error)throw r.error;return r.data;}
- function models(){if(window.CurriculumModel&&window.SchoolCalendar)return Promise.resolve();if(!modelPromise){const retry=modelAttempt?'retry='+modelAttempt:'';modelPromise=Promise.all([window.CurriculumModel?null:import('/assets/ppct-model.js'+(retry?'?'+retry:'')),window.SchoolCalendar?null:import('/assets/school-calendar.js?v=45'+(retry?'&'+retry:''))]).then(()=>{if(!window.CurriculumModel||!window.SchoolCalendar)throw Error('Chưa đọc được công cụ PPCT.');}).catch(error=>{modelPromise=null;modelAttempt++;throw error;});}return bounded(modelPromise);}
+ function models(){if(window.CurriculumModel&&window.SchoolCalendar)return Promise.resolve();if(!modelPromise){const retry=modelAttempt?'retry='+modelAttempt:'';modelPromise=Promise.all([window.CurriculumModel?null:import('/assets/ppct-model.js?v=115'+(retry?'&'+retry:'')),window.SchoolCalendar?null:import('/assets/school-calendar.js?v=115'+(retry?'&'+retry:''))]).then(()=>{if(!window.CurriculumModel||!window.SchoolCalendar)throw Error('Chưa đọc được công cụ PPCT.');}).catch(error=>{modelPromise=null;modelAttempt++;throw error;});}return bounded(modelPromise);}
  async function sources(c,{force,isCurrent}){
   const id=key(c);if(scope!==id){scope=id;cache.clear();pending.clear();}
   if(pending.has(id))return pending.get(id);
@@ -59,13 +59,13 @@
     const unmapped=notice=>{available++;return reference('available',notice,meta);};
     if(!candidates.length)return unmapped('Đã có PPCT cho lớp/môn; cần đối chiếu giáo viên phụ trách.');
     if(!calendar)return unmapped('Đã có PPCT; cần lịch tuần học của năm học để đối chiếu bài.');
-    let week;try{week=window.SchoolCalendar.current(calendar,s.lesson_date).week;}catch{return unmapped('Đã có PPCT; lịch tuần học cần được kiểm tra.');}
+    let week,startOf;try{week=window.SchoolCalendar.current(calendar,s.lesson_date).week;startOf=window.SchoolCalendar.starts(calendar);}catch{return unmapped('Đã có PPCT; lịch tuần học cần được kiểm tra.');}
     if(!week)return unmapped('Đã có PPCT; ngày này nằm ngoài tuần học đã cấu hình.');
     if(s.source==='thu_cong'||s.source_missing||!versionOf(s))return unmapped('Đã có PPCT; tiết này chưa có nguồn TKB để đối chiếu bài theo kế hoạch.');
     const id=versionOf(s),entries=(id===known?c.timetableEntries||[]:history||[]).filter(e=>String(e.version_id||known)===id&&e.teacher_code===c.profile?.teacher_code&&norm(e.class_code)===norm(s.class_code)&&subject(e.subject)===subject(s.subject));
     if(!entries.length){if(historyError&&id!==known){errors++;return reference('error','Đã có PPCT; chưa tải được TKB gắn với tiết để đối chiếu.',meta);}return unmapped('Đã có PPCT; chưa tìm được ô TKB gắn với tiết này.');}
     const mapKey=[doc.id,id,s.class_code].join('|');let result=mapping.get(mapKey);
-    if(!result){result=window.CurriculumModel.join(doc,Array.isArray(doc.lessons)?doc.lessons:[],entries);mapping.set(mapKey,result);}
+    if(!result){result=window.CurriculumModel.join(doc,Array.isArray(doc.lessons)?doc.lessons:[],entries,(w,thu)=>startOf(w)?window.SchoolCalendar.offset(startOf(w),thu):Number(thu));mapping.set(mapKey,result);}
     const day=new Date(s.lesson_date+'T12:00:00Z').getUTCDay(),hits=result.schedule.filter(item=>Number(item.Tuan)===week&&Number(item.Thu)===(day===0?8:day+1)&&Number(item.TietTKB)===Number(s.period_no)&&norm(item.Lop)===norm(s.class_code));
     if(hits.length!==1)return unmapped(hits.length>1?'Đã có PPCT; cần đối chiếu các bài trùng ô lịch.':'Đã có PPCT; chưa đối chiếu được bài vào tiết này.');
     const hit=hits[0],lesson=doc.lessons.find(l=>l.MaBai===hit.MaBai);if(!lesson?.TenBai)return unmapped('Đã có PPCT; danh mục bài cần được kiểm tra.');

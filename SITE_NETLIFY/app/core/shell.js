@@ -2,7 +2,7 @@
 (()=>{'use strict';
  const $=id=>document.getElementById(id),api=()=>window.V7Api;
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const VERSION='114';
+ const VERSION='116';
  const FILES={'huong-dan':'toi','hoc-sinh':'lop','ho-tro':'lop','so-do':'lop','dang-nhap':'dang-nhap','doi-mat-khau':'dang-nhap','hom-nay':'hom-nay','tiet':'trong-tiet','tkb':'tkb','lop':'lop','toi':'toi','viec':'viec','xep-cho':'xep-cho','bao-cao':'bao-cao'};
  const screens={},loading=new Map();
  const ICONS={

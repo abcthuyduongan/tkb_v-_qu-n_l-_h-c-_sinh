@@ -92,6 +92,7 @@
     });return good;
   }
   function summarize(){
+    queueMicrotask(()=>window.dispatchEvent(new CustomEvent('tkb:parsed',{detail:{rows:validate(parsedRows),errors:validationErrors.length}})));
     const valid=validate(parsedRows),classes=new Set(valid.map(r=>r.class_code)),teachers=new Set(valid.filter(r=>r.teacher_name).map(r=>r.teacher_name));
     el('validCount').textContent=valid.length;el('classCount').textContent=classes.size;el('teacherCount').textContent=teachers.size;el('errorCount').textContent=validationErrors.length;
     el('publishBtn').disabled=!valid.length||validationErrors.length>0;

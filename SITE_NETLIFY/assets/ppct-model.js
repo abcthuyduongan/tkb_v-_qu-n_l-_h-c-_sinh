@@ -23,7 +23,8 @@
   };
   // Allocate only explicitly planned weeks. A multi-week lesson is distributed in
   // PPCT order over the recurring slots of the timetable version the user selected.
-  function join(doc,lessons,entries){
+  // order(tuần, thứ): vị trí của thứ trong tuần đó, dùng khi tuần không bắt đầu từ thứ Hai.
+  function join(doc,lessons,entries,order){
     const schedule=[],issues=[],slots=entries.filter(r=>r.status!=='Nghỉ'&&r.subject!=='Nghỉ')
       .sort((a,b)=>Number(a.day_no)-Number(b.day_no)||Number(a.period_no)-Number(b.period_no));
     const classes=[...new Set(slots.map(r=>r.class_code))];
@@ -38,7 +39,7 @@
         if(!item.weeks.length)continue;
         let placed=false;
         for(const week of [...item.weeks].sort((a,b)=>a-b)){
-          for(const slot of classSlots){const k=[week,slot.day_no,slot.period_no].join('|');if(occupied.has(k))continue;
+          for(const slot of order?[...classSlots].sort((a,b)=>order(week,a.day_no)-order(week,b.day_no)||Number(a.period_no)-Number(b.period_no)):classSlots){const k=[week,slot.day_no,slot.period_no].join('|');if(occupied.has(k))continue;
             occupied.add(k);schedule.push({MaTaiLieu:doc.id,MaBai:item.lesson.MaBai,TietPPCT:item.period,Tuan:week,Thu:Number(slot.day_no),Buoi:'SANG',TietTKB:Number(slot.period_no),Lop:cls});placed=true;break;}
           if(placed)break;
         }

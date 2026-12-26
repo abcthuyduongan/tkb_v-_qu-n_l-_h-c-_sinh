@@ -37,7 +37,7 @@ export function createHandler({fetchImpl=fetch,config=process.env}={}){
    const rpc=(name,args)=>request('/rest/v1/rpc/'+name,{method:'POST',body:args});
    const identityData=await request('/auth/v1/user'),user=identityData?.user||identityData;
    if(!user?.id||!user.email)throw failure(401,'Cần đăng nhập lại.');
-   if(!['status','create','reset','change_password'].includes(input.action))throw failure(400,'Thao tác không hợp lệ.');
+   if(!['status','create','reset','remove','change_password'].includes(input.action))throw failure(400,'Thao tác không hợp lệ.');
    if(input.action==='status'){
     if(await rpc('v4_admin',{})!==true)throw failure(403,'Chỉ quản trị được kiểm tra dịch vụ tài khoản.');
     // This checks configuration presence and the caller only. It does not contact Auth Admin.
@@ -62,8 +62,8 @@ export function createHandler({fetchImpl=fetch,config=process.env}={}){
      return response(200,{ok:true,email:user.email,audit_recorded:logged});
     }finally{await request('/auth/v1/logout?scope=local',{method:'POST',bearer:fresh.access_token}).catch(()=>{});}
    }
-   if(!['create','reset'].includes(input.action))throw failure(400,'Thao tác không hợp lệ.');
-   if(await rpc('v4_admin',{})!==true)throw failure(403,'Chỉ quản trị được cấp tài khoản hoặc cấp lại mật khẩu.');
+   if(!['create','reset','remove'].includes(input.action))throw failure(400,'Thao tác không hợp lệ.');
+   if(await rpc('v4_admin',{})!==true)throw failure(403,'Chỉ quản trị được cấp, cấp lại hoặc xóa tài khoản.');
    adminToken=token;
    if(input.action==='create'){
     if(input.school_viewer!==undefined&&typeof input.school_viewer!=='boolean')throw failure(400,'Quyền Ban Giám Hiệu không hợp lệ.');
@@ -88,8 +88,21 @@ export function createHandler({fetchImpl=fetch,config=process.env}={}){
    const directory=await rpc('v4_teacher_directory',{y:input.year});
    const target=directory.find(t=>t.user_id===input.user_id);
    if(!target)throw failure(404,'Không có tài khoản giáo viên trong danh sách.');
-   if(target.user_id===user.id)throw failure(400,'Dùng mục tự đổi mật khẩu cho tài khoản của bạn.');
-   const currentData=await request('/auth/v1/admin/users/'+encodeURIComponent(target.user_id),{service:true}),current=currentData.user||currentData;
+   if(target.user_id===user.id)throw failure(400,input.action==='remove'?'Không thể tự xóa tài khoản đang đăng nhập.':'Dùng mục tự đổi mật khẩu cho tài khoản của bạn.');
+   const adminPath='/auth/v1/admin/users/'+encodeURIComponent(target.user_id);
+   if(input.action==='remove'){
+    const remove=async checkOnly=>{try{return await rpc('v4_remove_teacher_account',{target:target.user_id,check_only:checkOnly});}catch(error){if(error.providerCode==='PGRST202')throw failure(503,'Máy chủ chưa có chức năng xóa tài khoản. Cần chạy SQL 21 trước.','ACCOUNT_REMOVE_NOT_INSTALLED');if(error.providerCode==='P0001')throw failure(409,'Không xóa được tài khoản này: đây là tài khoản quản trị hoặc tài khoản đang đăng nhập.');throw error;}};
+    const preview=await remove(true);
+    if(input.confirm!==true)return response(200,{ok:true,preview:true,...preview});
+    // Khóa đăng nhập trước, rồi mới gỡ quyền. Dừng giữa chừng thì tài khoản vẫn còn trong danh sách để bấm xóa lại.
+    const found=await request(adminPath,{service:true}),before=found.user||found;
+    await request(adminPath,{method:'PUT',service:true,body:{email:'xoa.'+target.user_id+'@accounts.tranphu.invalid',email_confirm:true,password:password()+password(),ban_duration:'876000h',app_metadata:{...before.app_metadata,force_password_change:true,temp_password_expires_at:'2000-01-01T00:00:00.000Z',account_removed:true}}});
+    const done=await remove(false);
+    // Chưa ghi dữ liệu gì thì xóa hẳn; không xóa được thì tài khoản vẫn đã khóa và ẩn.
+    let erased=false;if(done.kept_history===false)try{await request(adminPath,{method:'DELETE',service:true});erased=true;}catch{}
+    return response(200,{ok:true,removed:true,erased,kept_history:done.kept_history,teacher_name:target.teacher_name});
+   }
+   const currentData=await request(adminPath,{service:true}),current=currentData.user||currentData;
    const temporary=password(),expiresAt=tempExpiry();
    await request('/auth/v1/admin/users/'+encodeURIComponent(target.user_id),{method:'PUT',service:true,body:{password:temporary,app_metadata:{...current.app_metadata,force_password_change:true,temp_password_expires_at:expiresAt}}});
    const logged=await audit('password_reset',target.user_id);

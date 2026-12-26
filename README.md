@@ -1,10 +1,10 @@
-# TKB Trần Phú · Bản 7 · v114
+# TKB Trần Phú · Bản 7 · v116
 
 Trang chủ, /app/ và /giao-vien/ cùng mở giao diện mới. Công cụ chuyên sâu ở /giao-vien/cong-cu.html. Chỉ công khai SITE_NETLIFY qua cấu hình netlify.toml.
 
 Dùng Node 22. Kiểm tra trước khi đưa lên bằng `node scripts/verify-release.mjs`. Khi thử trên trình duyệt từng dùng bản cũ, chờ gửi hết thao tác rồi đóng các thẻ của trường và mở lại.
 
-**SQL:** sau SQL17 chạy **18_NHAN_NHAN_DINH_TIET_BAN7.sql**, **19_GO_LOP_CU_KHI_DOI_TKB.sql** rồi **03** (kiểm `nhan_ban7_installed=true`, `go_lop_cu_installed=true`). Sau SQL19, quản trị mở Việc cần xử lý và bấm **Cập nhật** ở dòng "Lớp của giáo viên chưa khớp TKB mới". Không có bảng mới.
+**SQL:** sau SQL17 chạy **18_NHAN_NHAN_DINH_TIET_BAN7.sql**, **19_GO_LOP_CU_KHI_DOI_TKB.sql**, **20_HOC_KY_2_LINH_HOAT.sql**, **21_XOA_TAI_KHOAN_GIAO_VIEN.sql** rồi **03** (kiểm `nhan_ban7_installed=true`, `go_lop_cu_installed=true`, `hoc_ky_2_installed=true`, `xoa_tai_khoan_installed=true`). Sau SQL19, quản trị mở Việc cần xử lý và bấm **Cập nhật** ở dòng "Lớp của giáo viên chưa khớp TKB mới". Không có bảng mới.
 
 ## Cache98 (29/10/2026)
 

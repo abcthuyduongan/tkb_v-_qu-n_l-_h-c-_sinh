@@ -16,3 +16,5 @@
  .header-account .ui-icon{width:22px;height:22px}
  @media(max-width:700px){body:has(#appView:not([hidden])) .barlinks>a[href*="huong-dan"]{display:none}.teacher-account-dialog{padding:16px}.teacher-account-dialog>header{top:-16px}.teacher-account-dialog dl{grid-template-columns:1fr;gap:3px}.teacher-account-dialog dd{margin-bottom:9px}}
 }
+
+@media screen{.teacher-account-dialog .account-remove{color:#B42318;border-color:#F0B8B3}.teacher-account-dialog .account-remove:disabled{color:#6B768A;border-color:#DDE4EE}}

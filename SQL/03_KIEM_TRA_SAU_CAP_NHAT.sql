@@ -85,4 +85,6 @@ WHERE n.nspname='public' AND c.relname='v4_seating_actions' AND r.rolname IN ('a
 SELECT coalesce(position('Rất tốt' in pg_get_functiondef(to_regprocedure('public.v4_save_quick_review(uuid,text,text,timestamptz)')))>0,false) AS nhan_ban7_installed;
 -- SQL19: phai la true sau khi chay19.
 SELECT coalesce(position('safe-revoke-identified' in pg_get_functiondef(to_regprocedure('public.v4_preview_published_tkb()')))>0,false) AS go_lop_cu_installed;
+SELECT coalesce(position('term2_found' in pg_get_functiondef(to_regprocedure('public.validate_tkb_calendar()')))>0,false) AS hoc_ky_2_installed;
+SELECT (to_regprocedure('public.v4_remove_teacher_account(uuid,boolean)') IS NOT NULL AND position('v4_removed_accounts' in pg_get_functiondef(to_regprocedure('public.v4_teacher_directory(text)')))>0) AS xoa_tai_khoan_installed;
 -- SQL Editor khong dai dien JWT giao vien. Sau day van can test dang nhap/phan quyen that.

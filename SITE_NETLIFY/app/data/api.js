@@ -340,7 +340,7 @@
 
  /* ---------- TKB ---------- */
  async function ppct(c,rows){
-  if(!window.TranPhuPersonalPpct)await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/assets/personal-ppct.js?v=113';s.onload=resolve;s.onerror=()=>reject(Error('Chưa tải được PPCT.'));document.head.append(s);});
+  if(!window.TranPhuPersonalPpct)await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/assets/personal-ppct.js?v=115';s.onload=resolve;s.onerror=()=>reject(Error('Chưa tải được PPCT.'));document.head.append(s);});
   const context={userId:c.user.id,client:sb(),year:c.year,profile:c.profile,timetableVersion:c.version,timetableEntries:c.entries,classes:myClasses(c),homeroomClasses:homeroom(c)};
   const report=await window.TranPhuPersonalPpct.enrich({sessions:[],scheduled:rows.map(r=>({...r,version:{id:c.version?.id},version_id:c.version?.id,timetable_version_id:c.version?.id,source:'tkb'}))},context);
   return report.scheduled||[];

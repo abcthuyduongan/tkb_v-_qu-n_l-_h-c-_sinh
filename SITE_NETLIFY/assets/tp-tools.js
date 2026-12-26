@@ -5,10 +5,10 @@
  function ready(){
   if(!document.getElementById('loginView')?.hidden&&document.getElementById('sessionGate')?.hidden&&!document.getElementById('loginView')?.hasAttribute('hidden')){location.replace('/#/dang-nhap');return}
   if(done||document.body.dataset.page!=='admin')return;
-  const group={accounts:'accounts',times:'settings',feedback:'settings'}[focus];
+  const group={accounts:'accounts',times:'settings',feedback:'settings',permissions:'timetable'}[focus];
   if(!group)return;
   const tab=document.querySelector('[data-admin-group="'+group+'"]');
-  const target=document.querySelector(({accounts:'#openTeacherAccounts',times:'[data-admin-panel="adminTimesPanel"]',feedback:'[data-admin-panel="adminFeedbackPanel"]'})[focus]);
+  const target=document.querySelector(({accounts:'#openTeacherAccounts',times:'[data-admin-panel="adminTimesPanel"]',feedback:'[data-admin-panel="adminFeedbackPanel"]',permissions:'[data-admin-panel="adminSyncPanel"]'})[focus]);
   if(!tab||!target)return;
   done=true;tab.click();requestAnimationFrame(()=>target.click());
  }

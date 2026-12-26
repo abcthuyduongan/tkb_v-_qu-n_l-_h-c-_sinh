@@ -1,7 +1,7 @@
 /* Bản 7 — Quản trị trên điện thoại: Việc cần xử lý + lối vào các khu quản trị. */
 (()=>{'use strict';
  const {esc,setTop,sheet,toast}=window.V7,api=window.V7Api;
- const ADMIN='/giao-vien/cong-cu.html?page=admin';
+ const ADMIN='/admin.html';
  window.V7.register('viec',{tab:'viec',async render(view,params,c,{isCurrent}){
   setTop({title:'Việc cần xử lý',sub:'Quản trị · năm học '+c.year});
   if(!c.admin){view.innerHTML='<div class="card empty-state">Mục này dành cho quản trị nhà trường.</div>';return;}
@@ -17,24 +17,24 @@
     sb.rpc('v4_preview_published_tkb').then(ok).catch(()=>null)]);
    // Đổi TKB xong mà lớp của giáo viên chưa khớp: một nút cập nhật.
    const plus=preview?.added?.length||0,minus=preview?.removed?.length||0;
-   if(preview&&(plus||minus)){sync=preview;jobs.push({text:'Lớp của giáo viên chưa khớp TKB mới',sub:preview.ready?'Gỡ '+minus+' lớp cũ, thêm '+plus+' lớp mới':preview.reason,...(preview.ready?{label:'Cập nhật',action:'sync'}:{label:'Xem',href:ADMIN+'&focus=permissions'})});}
+   if(preview&&(plus||minus)){sync=preview;jobs.push({text:'Lớp của giáo viên chưa khớp TKB mới',sub:preview.ready?'Gỡ '+minus+' lớp cũ, thêm '+plus+' lớp mới':preview.reason,...(preview.ready?{label:'Cập nhật',action:'sync'}:{label:'Xem',href:ADMIN+'#doi-chieu'})});}
    const totalClasses=new Set(c.entries.map(e=>e.class_code).filter(Boolean)).size;
-   const cards=[[totalClasses,'Lớp học','#/lop'],[directory.length,'Tài khoản',ADMIN+'&focus=accounts'],[versions.length,'Bản TKB','/admin.html'],[feedback.length,'Góp ý chờ đọc',ADMIN+'&focus=feedback']];
+   const cards=[[totalClasses,'Lớp học','#/lop'],[directory.length,'Tài khoản',ADMIN+'#tai-khoan'],[versions.length,'Bản TKB','/admin.html'],[feedback.length,'Góp ý chờ đọc',ADMIN+'#gop-y']];
    summary='<section class="card school-summary"><h2>Toàn trường · '+esc(c.year)+'</h2><div class="summary-grid">'+cards.map(([n,label,h])=>'<a class="tile" href="'+h+'"><b>'+n+'</b>'+label+'</a>').join('')+'</div></section>';
    names=(directory||[]).map(t=>[t.user_id,t.teacher_name]);
    const have=new Set((directory||[]).map(t=>t.teacher_code).filter(Boolean));
    missing=[...new Map(c.entries.filter(e=>e.teacher_code&&!have.has(e.teacher_code)).map(e=>[e.teacher_code,e.teacher_name||e.teacher_code])).entries()];
    if(missing.length)jobs.push({text:missing.length+' giáo viên trong TKB chưa có tài khoản',sub:missing.slice(0,4).map(m=>m[1]).join(', ')+(missing.length>4?'…':''),label:'Cấp',action:'grant'});
    const temp=(directory||[]).filter(t=>t.force_password_change);
-   if(temp.length)jobs.push({text:temp.length+' tài khoản chưa đặt mật khẩu riêng',sub:'Mật khẩu tạm hết hạn sau 24 giờ; cấp lại nếu cần',label:'Xem',href:ADMIN+'&focus=accounts'});
+   if(temp.length)jobs.push({text:temp.length+' tài khoản chưa đặt mật khẩu riêng',sub:'Mật khẩu tạm hết hạn sau 24 giờ; cấp lại nếu cần',label:'Xem',href:ADMIN+'#tai-khoan'});
    const drafts=(versions||[]).filter(v=>v.status!=='published');
    if(drafts.length)jobs.push({text:drafts.length+' bản TKB đã nhập chưa công bố',sub:drafts.map(v=>v.version_name||'TKB số '+v.version_no).slice(0,3).join(', '),label:'Xem',href:'/admin.html'});
    const open=(layouts||[]).filter(l=>!l.is_confirmed).map(l=>l.class_code);
    if(open.length)jobs.push({text:open.length+' lớp chưa chốt sơ đồ chỗ ngồi',sub:open.slice(0,6).join(', '),label:'Xem',href:'#/lop'});
-   if(feedback.length)jobs.push({text:feedback.length+' góp ý mới',sub:String(feedback[0].content||'').slice(0,60),label:'Đọc',href:ADMIN+'&focus=feedback'});
+   if(feedback.length)jobs.push({text:feedback.length+' góp ý mới',sub:String(feedback[0].content||'').slice(0,60),label:'Đọc',href:ADMIN+'#gop-y'});
   }catch(error){problem=api.plain(error);}
   if(!isCurrent())return;
-  const tiles=[['TKB và phân công','Nhập Excel, xem trước, công bố','/admin.html'],['Lớp và học sinh','Danh sách, sơ đồ lớp','#/lop'],['Tài khoản','Cấp, cấp lại mật khẩu tạm',ADMIN+'&focus=accounts'],['Cài đặt năm học','Khung giờ tiết, mẫu nhận xét',ADMIN+'&focus=times']];
+  const tiles=[['Thời khóa biểu','Nạp Excel, kiểm tra, áp dụng','/admin.html#tkb'],['Phân công','Giáo viên, môn, lớp, số tiết','/admin.html#phan-cong'],['PPCT','Nạp và công bố chương trình','/admin.html#ppct'],['Tuần học','Mốc học kỳ và 37 tuần','/admin.html#tuan'],['Lớp và học sinh','Danh sách, sơ đồ lớp','#/lop'],['Tài khoản','Cấp, cấp lại mật khẩu, xóa',ADMIN+'#tai-khoan'],['Cài đặt năm học','Khung giờ tiết, mẫu nhận xét',ADMIN+'#cai-dat']];
   view.innerHTML=summary+(problem?`<div class="card note" role="status">${esc(problem)}</div>`:'')+
    `<section class="card"><h2>Việc cần xử lý <span class="count">(${jobs.length})</span></h2>${jobs.length?`<ul class="list">${jobs.map(j=>`<li><span class="main"><b>${esc(j.text)}</b><small>${esc(j.sub||'')}</small></span>${j.action?`<button type="button" class="btn small" data-job="${j.action}">${esc(j.label)}</button>`:`<a class="btn small" href="${j.href}">${esc(j.label)}</a>`}</li>`).join('')}</ul>`:'<p class="empty-state">Không có việc cần xử lý.</p>'}</section>`+
    `<section class="card"><h2>Khu quản trị</h2><div class="tiles">${tiles.map(([t,s,h])=>`<a class="tile" href="${h}">${t}<small>${s}</small></a>`).join('')}</div><p class="note">Quản trị không điểm danh hay nhận xét thay giáo viên. Sửa bảng lớn nên dùng máy tính.</p></section>`;
